@@ -1,0 +1,166 @@
+import AppKit
+import ApplicationServices
+import Foundation
+
+let keyCodes: [String: CGKeyCode] = [
+    "KeyA": 0, "KeyS": 1, "KeyD": 2, "KeyF": 3, "KeyH": 4, "KeyG": 5,
+    "KeyZ": 6, "KeyX": 7, "KeyC": 8, "KeyV": 9, "KeyB": 11,
+    "KeyQ": 12, "KeyW": 13, "KeyE": 14, "KeyR": 15, "KeyY": 16, "KeyT": 17,
+    "Digit1": 18, "Digit2": 19, "Digit3": 20, "Digit4": 21, "Digit6": 22,
+    "Digit5": 23, "Equal": 24, "Digit9": 25, "Digit7": 26, "Minus": 27,
+    "Digit8": 28, "Digit0": 29, "BracketRight": 30, "KeyO": 31, "KeyU": 32,
+    "BracketLeft": 33, "KeyI": 34, "KeyP": 35, "Enter": 36, "KeyL": 37,
+    "KeyJ": 38, "Quote": 39, "KeyK": 40, "Semicolon": 41, "Backslash": 42,
+    "Comma": 43, "Slash": 44, "KeyN": 45, "KeyM": 46, "Period": 47,
+    "Tab": 48, "Space": 49, "Backquote": 50, "Backspace": 51, "Escape": 53,
+    "NumpadEnter": 76, "F1": 122, "F2": 120, "F3": 99, "F4": 118,
+    "F5": 96, "F6": 97, "F7": 98, "F8": 100, "F9": 101, "F10": 109,
+    "F11": 103, "F12": 111, "Home": 115, "PageUp": 116, "Delete": 117,
+    "End": 119, "PageDown": 121, "ArrowLeft": 123, "ArrowRight": 124,
+    "ArrowDown": 125, "ArrowUp": 126,
+]
+
+var isDragging = false
+var lastClickTime: TimeInterval = 0
+var lastClickPoint = CGPoint.zero
+var lastClickButton = ""
+var lastClickCount: Int64 = 0
+
+func reply(_ object: [String: Any]) {
+    guard let data = try? JSONSerialization.data(withJSONObject: object) else { return }
+    FileHandle.standardOutput.write(data)
+    FileHandle.standardOutput.write(Data([10]))
+}
+
+func cursorPosition() -> CGPoint {
+    CGEvent(source: nil)?.location ?? .zero
+}
+
+func mouse(_ type: CGEventType, at position: CGPoint, button: CGMouseButton, clickCount: Int64 = 1) {
+    guard let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: position, mouseButton: button) else { return }
+    event.setIntegerValueField(.mouseEventClickState, value: clickCount)
+    event.post(tap: .cghidEventTap)
+}
+
+func click(_ button: String) {
+    let position = cursorPosition()
+    let now = Date.timeIntervalSinceReferenceDate
+    let distance = hypot(position.x - lastClickPoint.x, position.y - lastClickPoint.y)
+    let count: Int64 = now - lastClickTime < 0.5 && distance < 6 && button == lastClickButton ? min(lastClickCount + 1, 2) : 1
+    let mouseButton: CGMouseButton = button == "right" ? .right : .left
+    mouse(button == "right" ? .rightMouseDown : .leftMouseDown, at: position, button: mouseButton, clickCount: count)
+    mouse(button == "right" ? .rightMouseUp : .leftMouseUp, at: position, button: mouseButton, clickCount: count)
+    lastClickTime = now
+    lastClickPoint = position
+    lastClickButton = button
+    lastClickCount = count
+}
+
+func enterText(_ text: String) {
+    // Split on character boundaries so a surrogate pair or composed character is never cut in half.
+    var chunk = ""
+    func send(_ value: String) {
+        let units = Array(value.utf16)
+        guard !units.isEmpty else { return }
+        for down in [true, false] {
+            guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down) else { continue }
+            units.withUnsafeBufferPointer { buffer in
+                event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: buffer.baseAddress)
+            }
+            event.post(tap: .cghidEventTap)
+        }
+    }
+    for character in text {
+        if !chunk.isEmpty && chunk.utf16.count + String(character).utf16.count > 20 {
+            send(chunk)
+            chunk = ""
+        }
+        chunk.append(character)
+    }
+    send(chunk)
+}
+
+func pressKey(code: CGKeyCode, modifiers: [String]) {
+    var flags: CGEventFlags = []
+    if modifiers.contains("shift") { flags.insert(.maskShift) }
+    if modifiers.contains("control") { flags.insert(.maskControl) }
+    if modifiers.contains("alt") { flags.insert(.maskAlternate) }
+    if modifiers.contains("meta") { flags.insert(.maskCommand) }
+    for down in [true, false] {
+        guard let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down) else { continue }
+        event.flags = flags
+        event.post(tap: .cghidEventTap)
+    }
+}
+
+func handle(_ command: [String: Any]) -> [String: Any] {
+    guard let type = command["type"] as? String else { return ["ok": false, "error": "输入格式不正确。"] }
+    if type == "status" { return ["accessibility": AXIsProcessTrusted()] }
+    if type == "key", let code = command["code"] as? String, keyCodes[code] == nil {
+        return ["ok": false, "error": "无法识别该按键。"]
+    }
+    guard AXIsProcessTrusted() else {
+        return ["ok": false, "error": "请先在 Mac 的系统设置中允许 TouchLink Helper 使用辅助功能。"]
+    }
+    switch type {
+    case "move":
+        guard let x = command["x"] as? Double, let y = command["y"] as? Double else { break }
+        let current = cursorPosition()
+        let destination = CGPoint(x: current.x + x, y: current.y + y)
+        mouse(isDragging ? .leftMouseDragged : .mouseMoved, at: destination, button: .left)
+        return ["ok": true]
+    case "scroll":
+        guard let x = command["x"] as? Double, let y = command["y"] as? Double else { break }
+        if let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2,
+                               wheel1: Int32(y.rounded()), wheel2: Int32(x.rounded()), wheel3: 0) {
+            event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            event.post(tap: .cghidEventTap)
+        }
+        return ["ok": true]
+    case "click":
+        guard let button = command["button"] as? String, ["left", "right"].contains(button) else { break }
+        click(button)
+        return ["ok": true]
+    case "text":
+        guard let text = command["text"] as? String else { break }
+        enterText(text)
+        return ["ok": true]
+    case "key":
+        guard let name = command["code"] as? String, let code = keyCodes[name], let modifiers = command["modifiers"] as? [String] else { break }
+        pressKey(code: code, modifiers: modifiers)
+        return ["ok": true]
+    case "drag_start":
+        if !isDragging {
+            mouse(.leftMouseDown, at: cursorPosition(), button: .left)
+            isDragging = true
+        }
+        return ["ok": true]
+    case "drag_end":
+        if isDragging {
+            mouse(.leftMouseUp, at: cursorPosition(), button: .left)
+            isDragging = false
+        }
+        return ["ok": true]
+    default:
+        break
+    }
+    return ["ok": false, "error": "无法识别该操作。"]
+}
+
+if CommandLine.arguments.contains("--prompt-accessibility") {
+    let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+    _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+}
+
+while let line = readLine() {
+    guard let data = line.data(using: .utf8),
+          let command = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+        reply(["ok": false, "error": "输入格式不正确。"])
+        continue
+    }
+    reply(handle(command))
+}
+
+if isDragging {
+    mouse(.leftMouseUp, at: cursorPosition(), button: .left)
+}
