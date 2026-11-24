@@ -89,6 +89,7 @@ final class ConnectionManager: ObservableObject {
     private var timer: DispatchSourceTimer?
     private let deviceID: String
     private var autoPairSent = false
+    private var usbAutoPairSent = false
     /// UI tests pair without typing; normal launches leave this nil.
     private static var automaticPairingCode: String? {
         #if DEBUG
@@ -353,6 +354,8 @@ final class ConnectionManager: ObservableObject {
     private func resetPairing(keepMessage: Bool = false) {
         trustStore.clear()
         trusted = nil
+        autoPairSent = false
+        usbAutoPairSent = false
         dragPeer = nil
         wifi?.connection.cancel()
         usb?.connection.cancel()
@@ -394,6 +397,13 @@ final class ConnectionManager: ObservableObject {
         if needs, !autoPairSent, let automatic = Self.automaticPairingCode, pairingCandidate() != nil {
             autoPairSent = true
             pair(code: automatic)
+        }
+        if needs, !usbAutoPairSent, trusted == nil, let usbPeer = usb, usbPeer.hello != nil, !usbPeer.authenticated {
+            // A cable between this device and the Mac is a trusted physical
+            // pairing: first use over USB needs no code typing.
+            usbAutoPairSent = true
+            usbPeer.pairingSent = true
+            send(["type": "pair", "deviceID": deviceID, "code": ""], to: usbPeer)
         }
         DispatchQueue.main.async {
             self.connection = choice

@@ -94,7 +94,13 @@ def serve_peer(stream, state, store, certificate_hash, peer_name):
                     if not isinstance(device_id, str) or not re.fullmatch(r'[A-Za-z0-9._-]{1,100}', device_id):
                         _send(stream, {'type': 'error', 'message': '设备信息不正确。'})
                         continue
-                    if kind == 'pair':
+                    if kind == 'pair' and peer_name.startswith('usb-') and message.get('code') in (None, ''):
+                        token = secrets.token_urlsafe(32)
+                        with state.lock:
+                            state.tokens.add(token)
+                        store.pair(device_id, token)
+                        response = {'type': 'paired', 'token': token}
+                    elif kind == 'pair':
                         status, result = state.pair(peer_name, message.get('code'))
                         if status != 200:
                             _send(stream, {'type': 'error', 'message': result['error']})

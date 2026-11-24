@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -308,6 +309,50 @@ def create_server(host, port, code, controller):
     return RemoteHTTPServer((host, port), RemoteState(code, controller))
 
 
+class SocketController:
+    """Input relay running inside the signed Mac app (so Accessibility is
+    granted once for TouchLink itself)."""
+
+    def __init__(self, port, timeout=30):
+        self.port = int(port)
+        self.socket = None
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                self.socket = socket.create_connection(("127.0.0.1", self.port), timeout=1)
+                break
+            except OSError:
+                time.sleep(0.2)
+        if self.socket is None:
+            raise RuntimeError("无法连接 Mac App 的输入服务。")
+        self.socket.settimeout(30)
+        self.reader = self.socket.makefile("rb")
+        self.lock = threading.Lock()
+
+    def _request(self, data):
+        with self.lock:
+            if self.socket is None:
+                raise RuntimeError("input relay stopped")
+            self.socket.sendall(json.dumps(data, ensure_ascii=False).encode("utf-8") + b"\n")
+            response = self.reader.readline()
+            if not response:
+                raise RuntimeError("input relay stopped")
+            return json.loads(response)
+
+    def status(self):
+        return self._request({"type": "status"})
+
+    def dispatch(self, event):
+        return self._request(event)
+
+    def close(self):
+        if self.socket:
+            try:
+                self.socket.close()
+            finally:
+                self.socket = None
+
+
 class NativeController:
     def __init__(self, executable):
         self.process = subprocess.Popen([str(executable), "--prompt-accessibility"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
@@ -393,8 +438,9 @@ def main():
         parser.exit(1, "电脑端目前需要 macOS。\n")
     helper = None
     try:
-        helper = NativeController(build_helper())
-        code = f"{secrets.randbelow(100000000):08d}"
+        relay_port = os.environ.get("TOUCHLINK_INPUT_PORT")
+        helper = SocketController(relay_port) if relay_port else NativeController(build_helper())
+        code = os.environ.get("TOUCHLINK_PAIR_CODE") or f"{secrets.randbelow(100000000):08d}"
         try:
             httpd = create_server("0.0.0.0", args.port, code, helper)
         except OSError:
@@ -408,8 +454,34 @@ def main():
         from native_bridge import NativeBridge
         data_dir = Path(os.environ.get("TOUCHLINK_DATA_DIR", str(Path.home() / "Library" / "Application Support" / "TouchLink")))
         bridge = NativeBridge(httpd.state, data_dir)
-        bridge.start()
+        bridge_port = bridge.start()
         status = helper.status()
+
+        status_file = support_directory() / "status.json"
+
+        def python_accessibility():
+            try:
+                import ctypes
+                lib = ctypes.CDLL('/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices')
+                lib.AXIsProcessTrusted.restype = ctypes.c_bool
+                return bool(lib.AXIsProcessTrusted())
+            except (OSError, AttributeError):
+                return None
+
+        def write_status(accessibility):
+            try:
+                status_file.write_text(json.dumps({
+                    "code": code,
+                    "accessibility": bool(accessibility),
+                    "pythonAccessibility": python_accessibility(),
+                    "nativePort": bridge_port,
+                    "httpPort": httpd.server_port,
+                    "pid": os.getpid(),
+                    "updated": time.time(),
+                }), encoding="utf-8")
+            except OSError:
+                pass
+        write_status(status.get("accessibility"))
         print("\nTouchLink 已启动。iPhone / iPad App 可自动连接 Wi-Fi 或 USB。")
         addresses = local_ipv4_addresses()
         if not addresses:
@@ -431,6 +503,7 @@ def main():
                     return
                 if current != granted:
                     granted = current
+                    write_status(current)
                     print("辅助功能已就绪。" if current else
                           "需要辅助功能权限：请在系统设置 → 隐私与安全性 → 辅助功能中允许 TouchLink Helper。", flush=True)
                 time.sleep(2)

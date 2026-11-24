@@ -12,6 +12,7 @@
 		23CA3AA65933F02798BB759F /* TouchpadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16885FF78A5929F2AAF02D07 /* TouchpadView.swift */; };
 		35824886661752D46FD8F048 /* server.py in Resources */ = {isa = PBXBuildFile; fileRef = 88E43C5388D732E09C6CABF1 /* server.py */; };
 		3D198FA6CAA9EA858BEDF0DD /* TouchLinkUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74C7C007B52C4109D116CF55 /* TouchLinkUITests.swift */; };
+		57B933A9F21ED5A95D99FB7A /* InputRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C6EE3DC82E797B334E0EF2 /* InputRelay.swift */; };
 		58A99E98D68C47FD60B17F06 /* ConnectionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AD9E5FBB14D6721A3E75B21 /* ConnectionManager.swift */; };
 		8222377C279B2B92C6708793 /* native in Resources */ = {isa = PBXBuildFile; fileRef = 05A367A1D663749841E3E4F9 /* native */; };
 		9C3FCA6F64D59943DB1307C0 /* TouchLinkMac.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE18EB3FD74358414988040B /* TouchLinkMac.swift */; };
@@ -46,6 +47,7 @@
 		88E43C5388D732E09C6CABF1 /* server.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = server.py; sourceTree = "<group>"; };
 		8EE4499F2D1DC2CE4AFBE08E /* TouchLinkUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TouchLinkUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1EFFBDF71BF2B5AC0C08261 /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; name = web; path = ../web; sourceTree = SOURCE_ROOT; };
+		B0C6EE3DC82E797B334E0EF2 /* InputRelay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputRelay.swift; sourceTree = "<group>"; };
 		BE18EB3FD74358414988040B /* TouchLinkMac.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchLinkMac.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -87,6 +89,7 @@
 		79CCB391F7B0937481C4ACB0 /* Mac */ = {
 			isa = PBXGroup;
 			children = (
+				B0C6EE3DC82E797B334E0EF2 /* InputRelay.swift */,
 				BE18EB3FD74358414988040B /* TouchLinkMac.swift */,
 			);
 			path = Mac;
@@ -251,6 +254,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				57B933A9F21ED5A95D99FB7A /* InputRelay.swift in Sources */,
 				9C3FCA6F64D59943DB1307C0 /* TouchLinkMac.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

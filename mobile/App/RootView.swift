@@ -108,7 +108,6 @@ private struct TrackpadScreen: View {
                 }
             }
         }
-        .accessibilityIdentifier("trackpad-screen")
     }
 }
 
@@ -132,7 +131,6 @@ private struct KeyboardScreen: View {
                 }
             }
         }
-        .accessibilityIdentifier("keyboard-screen")
     }
 }
 

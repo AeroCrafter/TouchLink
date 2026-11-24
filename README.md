@@ -10,10 +10,10 @@
 ### Mac 端
 
 1. 将本仓库 `mobile/project.yml` 生成的 **TouchLink.app** 放入“应用程序”文件夹（开发时可用 Xcode 打开 `mobile/TouchLink.xcodeproj`，选择 `TouchLinkMac` scheme 运行）。
-2. 首次打开时，按提示在 **系统设置 → 隐私与安全性 → 辅助功能** 中允许 **TouchLink**（以及列表中的 **TouchLink Helper**）。没有这个权限，App 能连接但无法控制鼠标键盘。
+2. 首次打开时，在 **系统设置 → 隐私与安全性 → 辅助功能** 中允许 **TouchLink**（无需管 Helper，App 内置输入服务）。没有这个权限，App 能连接但无法控制鼠标键盘。打开 App 后窗口会实时显示授权是否已生效。
 3. 窗口中会显示 8 位配对码。保持窗口打开。之后 iPhone / iPad 会自动发现并连接，配对码只在首次配对时使用。
 
-> 也可以继续用浏览器方案：双击 `启动 TouchLink.command`，手机浏览器打开终端显示的地址并输入配对码。
+> 也可以继续用浏览器方案：双击 `启动 TouchLink.command`，手机浏览器打开终端显示的地址并输入配对码（浏览器方案仍使用外置的 TouchLink Helper，仅用于兼容旧模式）。
 
 ### iPhone / iPad 端
 
@@ -29,8 +29,9 @@ xcrun devicectl device install app --device <设备 UDID> \
 ```
 
 1. 先让 Mac 端处于运行状态。
-2. 首次连接会要求输入 Mac 窗口上的 8 位配对码；配对信息保存在钥匙串和 Mac 的配对文件里，以后同一台设备自动重连。
-3. 用 USB 线连接时，App 会自动优先走有线（毫秒级延迟）；拔线或没有线时自动回退 Wi-Fi。iOS 设备需要解锁并信任这台 Mac。
+2. **用数据线连接时首次免配对码**：App 检测到 USB 通道后会自动完成首次配对（物理连接即信任）。纯 Wi-Fi 首次连接才需要输入 Mac 窗口上的 8 位配对码。
+3. 配对信息保存在钥匙串和 Mac 的配对文件里，以后同一台设备自动重连。Mac 端 App 已注册为登录项，开机后会自动就绪。
+4. 用 USB 线连接时会自动优先走有线（实测往返 1–2 ms）；拔线或没有线时自动回退 Wi-Fi。iOS 设备需要解锁并信任这台 Mac。
 
 免费 Apple ID 签名的 App 有效期为 7 天，到期后用 Xcode 重新运行一次即可；付费开发者账号签名的有效期更长。
 
@@ -53,7 +54,7 @@ xcrun devicectl device install app --device <设备 UDID> \
 
 ## 连接与延迟
 
-- **USB**：iPhone / iPad 用数据线连接 Mac，并已在 Mac 上启用开发者信任。App 通过系统 USB 通道与 Mac 建立 TCP 连接（无需开启个人热点），实测往返约 1 ms。
+- **USB**：iPhone / iPad 用数据线连接 Mac，并已在 Mac 上启用开发者信任。App 通过系统 USB 通道与 Mac 建立 TCP 连接（无需开启个人热点），实测往返 1–2 ms；首次 USB 连接自动配对。
 - **Wi-Fi**：Mac 与设备接入同一网络，iOS App 用 Bonjour 自动发现 Mac，TLS 证书固定后建立持久加密连接。
 - 服务端关闭 Nagle（`TCP_NODELAY`），事件逐条立即发送、不批量缓冲，因此触控和按键即时响应。
 - 连接状态会显示在 iPhone 左上角；传输优先级为 USB > Wi-Fi，断线自动重连。

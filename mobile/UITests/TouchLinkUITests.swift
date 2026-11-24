@@ -43,11 +43,12 @@ final class TouchLinkUITests: XCTestCase {
     }
 
     private func waitForPairingScreenToGoAway(_ app: XCUIApplication) {
-        let code = app.textFields["pairing-code"]
-        _ = code.waitForExistence(timeout: 30)
-        let deadline = Date().addingTimeInterval(30)
+        let deadline = Date().addingTimeInterval(35)
         while Date() < deadline {
-            if !app.textFields["pairing-code"].exists { return }
+            if statusText(app).contains("USB") || statusText(app).contains("Wi-Fi") { return }
+            if app.textFields["pairing-code"].exists {
+                // The app was paired automatically; wait for the screen to go.
+            }
             RunLoop.current.run(until: Date().addingTimeInterval(0.4))
         }
         XCTFail("The app should pair automatically: \(statusText(app))")

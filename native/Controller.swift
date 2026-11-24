@@ -147,6 +147,64 @@ func handle(_ command: [String: Any]) -> [String: Any] {
     return ["ok": false, "error": "无法识别该操作。"]
 }
 
+func send(_ object: [String: Any], to descriptor: Int32) {
+    guard let data = try? JSONSerialization.data(withJSONObject: object) else { return }
+    var frame = data
+    frame.append(10)
+    _ = frame.withUnsafeBytes { buffer in
+        write(descriptor, buffer.baseAddress, buffer.count)
+    }
+}
+
+func runListener(port: UInt16) {
+    let server = socket(AF_INET, SOCK_STREAM, 0)
+    guard server >= 0 else { return }
+    var reuse: Int32 = 1
+    setsockopt(server, SOL_SOCKET, SO_REUSEADDR, &reuse, socklen_t(MemoryLayout<Int32>.size))
+    var address = sockaddr_in()
+    address.sin_family = sa_family_t(AF_INET)
+    address.sin_port = port.bigEndian
+    address.sin_addr.s_addr = inet_addr("127.0.0.1")
+    let bound = withUnsafePointer(to: &address) { pointer in
+        pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockaddrPointer in
+            bind(server, sockaddrPointer, socklen_t(MemoryLayout<sockaddr_in>.size))
+        }
+    }
+    guard bound == 0, listen(server, 4) == 0 else { return }
+    while true {
+        let client = accept(server, nil, nil)
+        if client < 0 { continue }
+        var buffer = Data()
+        var chunk = [UInt8](repeating: 0, count: 4096)
+        while true {
+            let count = read(client, &chunk, chunk.count)
+            if count <= 0 { break }
+            buffer.append(contentsOf: chunk[0..<count])
+            while let newline = buffer.firstIndex(of: 10) {
+                let frame = buffer.prefix(upTo: newline)
+                buffer.removeSubrange(...newline)
+                guard let command = (try? JSONSerialization.jsonObject(with: Data(frame))) as? [String: Any] else {
+                    reply(["ok": false, "error": "输入格式不正确。"])
+                    continue
+                }
+                send(handle(command), to: client)
+            }
+        }
+        close(client)
+    }
+}
+
+if let listenIndex = CommandLine.arguments.firstIndex(of: "--listen"),
+   listenIndex + 1 < CommandLine.arguments.count,
+   let listenPort = UInt16(CommandLine.arguments[listenIndex + 1]) {
+    if CommandLine.arguments.contains("--prompt-accessibility") {
+        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+    }
+    runListener(port: listenPort)
+    exit(0)
+}
+
 if CommandLine.arguments.contains("--prompt-accessibility") {
     let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
     _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)

@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import ServiceManagement
 import SwiftUI
 
 final class MacBridge: ObservableObject {
@@ -10,15 +11,27 @@ final class MacBridge: ObservableObject {
     private var process: Process?
     private var buffer = ""
     private let queue = DispatchQueue(label: "io.github.aerocrafter.touchlink.mac.output")
+    private let relay = InputRelay(port: 0)
+    private var permissionTimer: Timer?
 
     init() {
+        _ = relay.start()
         start()
+        if #available(macOS 13.0, *) {
+            try? SMAppService.mainApp.register()
+        }
         // Ask once for Accessibility for the app itself. The helper inherits the
         // permission from the app that launched it on recent macOS versions.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
             _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
         }
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("TouchLink", isDirectory: true)
+        try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        let trusted = AXIsProcessTrusted()
+        try? "{\"trusted\": \(trusted)}".write(to: support.appendingPathComponent("app-status.json"),
+                                              atomically: true, encoding: .utf8)
     }
     func start() {
         guard process == nil, let root = Bundle.main.resourceURL else { return }
@@ -30,8 +43,10 @@ final class MacBridge: ObservableObject {
         var environment = ProcessInfo.processInfo.environment
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("TouchLink", isDirectory: true)
+        environment["PYTHONDONTWRITEBYTECODE"] = "1"
         environment["TOUCHLINK_DATA_DIR"] = support.path
         environment["TOUCHLINK_BUILD_DIR"] = support.appendingPathComponent("HelperBuild", isDirectory: true).path
+        if let port = relayPort { environment["TOUCHLINK_INPUT_PORT"] = String(port) }
         process.environment = environment
         process.currentDirectoryURL = root
         process.standardOutput = output
@@ -61,7 +76,34 @@ final class MacBridge: ObservableObject {
         } catch {
             status = "启动失败：\(error.localizedDescription)"
         }
+        DispatchQueue.main.async { [weak self] in self?.startPermissionPolling() }
     }
+
+    private func startPermissionPolling() {
+        guard permissionTimer == nil else { return }
+        updatePermission()
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            self?.updatePermission()
+        }
+    }
+
+    private func updatePermission() {
+        let trusted = AXIsProcessTrusted()
+        if permissionNeeded == trusted { permissionNeeded = !trusted }
+        guard let support = try? FileManager.default.url(for: .applicationSupportDirectory,
+                                                         in: .userDomainMask,
+                                                         appropriateFor: nil, create: true) else { return }
+        let directory = support.appendingPathComponent("TouchLink", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? "{\"trusted\": \(trusted)}".write(to: directory.appendingPathComponent("app-status.json"),
+                                                atomically: true, encoding: .utf8)
+    }
+    private var relayPort: UInt16? {
+        // InputRelay binds a random loopback port; read it back through a small
+        // helper property because start() returns it synchronously.
+        relay.boundPort
+    }
+
     private func consume(_ line: String) {
         DispatchQueue.main.async {
             if let range = line.range(of: "配对码：") {

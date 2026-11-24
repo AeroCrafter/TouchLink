@@ -37,6 +37,8 @@ class Recorder:
 
 state = server.RemoteState('12345678', Recorder())
 bridge = NativeBridge(state, directory)
+bridge.store.data['serverID'] = '00000000-0000-4000-8000-000000000000'
+bridge.store._save()
 finished = threading.Event()
 
 
