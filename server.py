@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
 import math
+import os
 from pathlib import Path
 import re
 import secrets
@@ -337,10 +338,36 @@ class NativeController:
             self.process.kill()
 
 
+def support_directory():
+    return Path.home() / "Library" / "Application Support" / "TouchLink"
+
+
+def helper_build_root():
+    return Path(os.environ.get("TOUCHLINK_BUILD_DIR", str(support_directory() / "HelperBuild")))
+
+
+def signing_identity():
+    """Prefer a stable Apple Development identity so macOS remembers the
+    Accessibility grant across rebuilds; fall back to ad-hoc signing."""
+    try:
+        result = subprocess.run(["/usr/bin/security", "find-identity", "-v", "-p", "codesigning"],
+                                capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return "-"
+    identities = re.findall(r'"(Apple Development: [^"]+)"', result.stdout)
+    preferred = [item for item in identities if os.environ.get("TOUCHLINK_SIGN_IDENTITY", "") in item] or identities
+    return preferred[0] if preferred else "-"
+
+
 def build_helper():
     source = ROOT / "native" / "Controller.swift"
     info = ROOT / "native" / "Info.plist"
-    bundle = ROOT / ".build" / "TouchLink Helper.app" / "Contents"
+    bundled = ROOT / "TouchLink Helper.app" / "Contents"
+    bundled_executable = bundled / "MacOS" / "TouchLinkHelper"
+    if bundled_executable.exists():
+        return bundled_executable
+    build_root = helper_build_root()
+    bundle = build_root / "TouchLink Helper.app" / "Contents"
     executable = bundle / "MacOS" / "TouchLinkHelper"
     if executable.exists() and executable.stat().st_mtime >= max(source.stat().st_mtime, info.stat().st_mtime):
         return executable
@@ -353,7 +380,8 @@ def build_helper():
     subprocess.run([compiler, "-O", str(source), "-o", str(executable)], check=True)
     codesign = shutil.which("codesign")
     if codesign:
-        subprocess.run([codesign, "--force", "--sign", "-", str(bundle.parent)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run([codesign, "--force", "--sign", signing_identity(), str(bundle.parent)],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return executable
 
 
@@ -367,14 +395,22 @@ def main():
     try:
         helper = NativeController(build_helper())
         code = f"{secrets.randbelow(100000000):08d}"
-        httpd = create_server("0.0.0.0", args.port, code, helper)
+        try:
+            httpd = create_server("0.0.0.0", args.port, code, helper)
+        except OSError:
+            httpd = create_server("0.0.0.0", 0, code, helper)
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
         if helper:
             helper.close()
         parser.exit(1, f"启动失败：{error}\n")
+    bridge = None
     try:
+        from native_bridge import NativeBridge
+        data_dir = Path(os.environ.get("TOUCHLINK_DATA_DIR", str(Path.home() / "Library" / "Application Support" / "TouchLink")))
+        bridge = NativeBridge(httpd.state, data_dir)
+        bridge.start()
         status = helper.status()
-        print("\nTouchLink 已启动。手机、iPad 和 Mac 请连接同一 Wi-Fi。")
+        print("\nTouchLink 已启动。iPhone / iPad App 可自动连接 Wi-Fi 或 USB。")
         addresses = local_ipv4_addresses()
         if not addresses:
             print("未发现局域网地址，请检查 Mac 是否已连接 Wi-Fi。")
@@ -383,11 +419,30 @@ def main():
         print(f"  配对码：{code}")
         if not status.get("accessibility"):
             print("\n请在系统设置 → 隐私与安全性 → 辅助功能中允许 TouchLink Helper。")
+        else:
+            print("辅助功能已就绪。")
+
+        def watch_accessibility():
+            granted = None
+            while True:
+                try:
+                    current = bool(helper.status().get("accessibility"))
+                except (OSError, RuntimeError, ValueError):
+                    return
+                if current != granted:
+                    granted = current
+                    print("辅助功能已就绪。" if current else
+                          "需要辅助功能权限：请在系统设置 → 隐私与安全性 → 辅助功能中允许 TouchLink Helper。", flush=True)
+                time.sleep(2)
+
+        threading.Thread(target=watch_accessibility, daemon=True).start()
         print("\n保持此窗口打开；按 Control+C 结束。仅在可信任的网络中使用。\n", flush=True)
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\n正在退出…")
     finally:
+        if bridge:
+            bridge.close()
         httpd.server_close()
         helper.close()
 

@@ -1,49 +1,62 @@
 # TouchLink
 
-用手机当 Mac 触控板，用 iPad 的键盘向 Mac 输入文字。手机和 iPad 可以同时连接同一台 Mac；移动设备只需要浏览器，无需安装 App。
+用 iPhone 当 Mac 的触控板，用 iPad 的原装键盘向 Mac 打字。手机和 iPad 打开 App 后自动连接，优先走 USB 线，没有线时走 Wi-Fi，输入链路保持最低延迟。Mac 端是一个原生窗口 App；iPhone / iPad 端是同一个 App，按设备自动切换成两种界面：
 
-## 准备
+- **iPhone：全屏纯黑触控板。** 打开即可滑动操控鼠标，不显示多余界面。
+- **iPad：全屏纯黑键盘。** 打开后键盘自动就绪，直接用原装键盘（或屏幕键盘）打字，内容实时进入 Mac。
 
-- 一台 Mac，安装 Python 3 和 Xcode 或 Xcode 命令行工具（首次运行时编译输入服务）。
-- 一部手机和／或一台 iPad；iPhone/iPad 使用 Safari，Android 手机可使用 Chrome。
-- Mac 和移动设备接入同一个可信的 Wi-Fi 或局域网。
+## 安装
 
-电脑端目前仅支持 macOS；不传输电脑屏幕画面，使用时需要能看到 Mac 显示器。
+### Mac 端
 
-## 启动与连接
+1. 将本仓库 `mobile/project.yml` 生成的 **TouchLink.app** 放入“应用程序”文件夹（开发时可用 Xcode 打开 `mobile/TouchLink.xcodeproj`，选择 `TouchLinkMac` scheme 运行）。
+2. 首次打开时，按提示在 **系统设置 → 隐私与安全性 → 辅助功能** 中允许 **TouchLink**（以及列表中的 **TouchLink Helper**）。没有这个权限，App 能连接但无法控制鼠标键盘。
+3. 窗口中会显示 8 位配对码。保持窗口打开。之后 iPhone / iPad 会自动发现并连接，配对码只在首次配对时使用。
 
-1. 在 Mac 上双击 **“启动 TouchLink.command”**。首次启动会编译输入服务，稍等片刻。
-2. 如系统请求辅助功能权限，打开 **系统设置 → 隐私与安全性 → 辅助功能**，允许 **TouchLink Helper**。程序需要此权限才能控制鼠标与键盘。如果列表中没有该项，可点击“+”，使用 `⌘⇧G` 前往本项目的 `.build` 目录，选择 `TouchLink Helper.app`。
-3. 保持 Mac 上的终端窗口打开。在手机或 iPad 的浏览器中，打开终端显示的 `http://…:8765` 地址。
-4. 输入终端显示的 8 位配对码。另一台设备也可以用同一个地址和配对码连接。
-5. 结束使用时，在页面点击“断开连接”，或者在 Mac 的终端按 `Control + C` 停止程序。每次重新启动都会生成新的配对码，之前的连接会失效。
+> 也可以继续用浏览器方案：双击 `启动 TouchLink.command`，手机浏览器打开终端显示的地址并输入配对码。
 
-也可以在项目目录中运行：
+### iPhone / iPad 端
+
+用 Xcode 打开 `mobile/TouchLink.xcodeproj`，选择 `TouchLink` scheme 和你的真机，签名团队选自己的 Apple ID 后运行；或者用命令行：
 
 ```sh
-python3 server.py
+cd mobile && xcodegen generate
+xcodebuild -project TouchLink.xcodeproj -scheme TouchLink \
+  -destination 'id=<设备 UDID>' -derivedDataPath /tmp/TouchLink-build \
+  DEVELOPMENT_TEAM=<团队 ID> CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates build
+xcrun devicectl device install app --device <设备 UDID> \
+  /tmp/TouchLink-build/Build/Products/Debug-iphoneos/TouchLink.app
 ```
 
-如果默认的 8765 端口被占用，可以运行 `python3 server.py --port 8766`，并使用终端里显示的新地址。
+1. 先让 Mac 端处于运行状态。
+2. 首次连接会要求输入 Mac 窗口上的 8 位配对码；配对信息保存在钥匙串和 Mac 的配对文件里，以后同一台设备自动重连。
+3. 用 USB 线连接时，App 会自动优先走有线（毫秒级延迟）；拔线或没有线时自动回退 Wi-Fi。iOS 设备需要解锁并信任这台 Mac。
+
+免费 Apple ID 签名的 App 有效期为 7 天，到期后用 Xcode 重新运行一次即可；付费开发者账号签名的有效期更长。
 
 ## 操作
 
-- **移动鼠标**：在触控板区域单指滑动。
-- **左键 / 双击**：单指轻点，连续轻点两次；也可以点击下方左键按钮。
-- **右键**：双指轻点，或点击下方右键按钮。
-- **滚动**：双指上下或左右滑动。
-- **拖动**：单指长按后滑动，松开手指结束拖动；连接中断后程序会自动释放鼠标。
-- **键盘**：在 iPad 上点击“开始输入”下的输入框，再用外接键盘或屏幕键盘输入。支持中文输入法、方向键、删除键和常见 `⌘`、`Control` 快捷键。手机也可以输入。
+**iPhone（触控板）**
 
-浏览器和 iPad 系统保留的部分快捷键（例如切换 App）无法转交给 Mac。输入时请先在 Mac 上选中目标窗口和输入位置，再在 iPad 上点击输入框。
+- 单指滑动：移动鼠标
+- 单指轻点：左键；连续轻点两次：双击
+- 双指轻点：右键
+- 双指滑动：滚动
+- 单指长按后滑动：拖动；松手结束
+- 屏幕左上角小胶囊显示连接状态、USB / Wi-Fi 和实时延迟；右上角“···”可忘记这台 Mac
 
-## 连接问题
+**iPad（键盘）**
 
-- 连接不上：检查 Mac 和移动设备是否在同一网络、终端窗口是否仍在运行；如果终端列出多个地址，逐个尝试。部分路由器的“访客网络”或“客户端隔离”会阻止设备互连。
-- 已连接但鼠标不动：检查 Mac 的辅助功能权限，并确认允许的是 **TouchLink Helper**。授予权限后页面会自动重新检查。
-- 没有显示局域网地址：确认 Mac 已接入 Wi-Fi。若系统防火墙询问是否允许传入连接，需允许本程序连接。
+- 打开 App 后在黑色背景上直接打字，字符会进入 Mac 当前获得焦点的窗口
+- 支持中文输入法、方向键、删除键、回车，以及常见 ⌘ / Control 快捷键
+- 系统保留的部分快捷键（如切换 App）无法转交；开始打字前请先在 Mac 上选中目标窗口
 
-连接需要配对码，但局域网传输使用 HTTP，输入内容不会加密；请只在可信网络中使用，避免在公共网络输入密码或其他敏感信息。
+## 连接与延迟
+
+- **USB**：iPhone / iPad 用数据线连接 Mac，并已在 Mac 上启用开发者信任。App 通过系统 USB 通道与 Mac 建立 TCP 连接（无需开启个人热点），实测往返约 1 ms。
+- **Wi-Fi**：Mac 与设备接入同一网络，iOS App 用 Bonjour 自动发现 Mac，TLS 证书固定后建立持久加密连接。
+- 服务端关闭 Nagle（`TCP_NODELAY`），事件逐条立即发送、不批量缓冲，因此触控和按键即时响应。
+- 连接状态会显示在 iPhone 左上角；传输优先级为 USB > Wi-Fi，断线自动重连。
 
 ## 开发验证
 
@@ -52,4 +65,14 @@ python3 -m unittest discover -s tests -v
 node --test tests/*.test.js
 ```
 
-服务端使用 Python 标准库；macOS 输入服务使用 Swift 和系统框架，浏览器端不依赖第三方库。
+- Python 测试覆盖网络桥接、配对认证、加密、事件校验、输入助手协议。
+- `tests/test_mobile_core.py` 和 `tests/test_mobile_network.py` 会编译 iPhone / iPad 的 Swift 输入核心与真实网络客户端，验证手势、传输优先级和自动配对。
+- `tests/mobile_fixture.py` 是联调用的 Mac 端替身；设置 `TOUCHLINK_TEST_USB=real` 或 `late` 可在真机上模拟 USB 优先切换。
+- 真机 UI 测试（iPhone / iPad）需要在 Mac 旁解锁设备后运行。
+
+## 安全
+
+- 首次配对必须输入 Mac 窗口上的配对码；配对后设备用 HMAC 证明重连，Wi-Fi 链路使用 TLS 并固定证书。
+- Mac 端只接受局域网 / 本机连接，HTTP 网页接口与原生桥接均校验来源。
+- App 需要 iOS 前台运行（系统限制后台常驻网络连接）。
+- USB 链路只在物理连接已信任的设备之间建立。

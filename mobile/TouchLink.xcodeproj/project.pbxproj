@@ -1,0 +1,534 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		162E549EEC9BA85C162F92D9 /* web in Resources */ = {isa = PBXBuildFile; fileRef = A1EFFBDF71BF2B5AC0C08261 /* web */; };
+		1747BC7106C298D791D78973 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D6632B5F46BAED8CEF19025 /* KeyboardView.swift */; };
+		23CA3AA65933F02798BB759F /* TouchpadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16885FF78A5929F2AAF02D07 /* TouchpadView.swift */; };
+		35824886661752D46FD8F048 /* server.py in Resources */ = {isa = PBXBuildFile; fileRef = 88E43C5388D732E09C6CABF1 /* server.py */; };
+		3D198FA6CAA9EA858BEDF0DD /* TouchLinkUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74C7C007B52C4109D116CF55 /* TouchLinkUITests.swift */; };
+		58A99E98D68C47FD60B17F06 /* ConnectionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AD9E5FBB14D6721A3E75B21 /* ConnectionManager.swift */; };
+		8222377C279B2B92C6708793 /* native in Resources */ = {isa = PBXBuildFile; fileRef = 05A367A1D663749841E3E4F9 /* native */; };
+		9C3FCA6F64D59943DB1307C0 /* TouchLinkMac.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE18EB3FD74358414988040B /* TouchLinkMac.swift */; };
+		B4150BB54FCE7F94773C1D8E /* TouchLinkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56711F7692223F83802EE358 /* TouchLinkApp.swift */; };
+		B530D8D096C30D7284D9388B /* native_bridge.py in Resources */ = {isa = PBXBuildFile; fileRef = 7E949FDD368FF6E80665935A /* native_bridge.py */; };
+		C5ECB5E42AA9ACA4AD53929D /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68125F6DE774B9093035F2EE /* RootView.swift */; };
+		C9FFBEFE40D0486C59FA1E83 /* InputCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C77D6AACFBAC2363F0DAF02 /* InputCore.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		72B6BE9E87D13B5BAD4DA98A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8157ACBD89838BACDBD1BFAB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1D08015E9B0C9824B828BFC0;
+			remoteInfo = TouchLink;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		05A367A1D663749841E3E4F9 /* native */ = {isa = PBXFileReference; lastKnownFileType = folder; name = native; path = ../native; sourceTree = SOURCE_ROOT; };
+		0A2D03C35C32A20072C69196 /* TouchLinkMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TouchLinkMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0C77D6AACFBAC2363F0DAF02 /* InputCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputCore.swift; sourceTree = "<group>"; };
+		16885FF78A5929F2AAF02D07 /* TouchpadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchpadView.swift; sourceTree = "<group>"; };
+		1A353611BFFD5DD8E1490430 /* TouchLink.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TouchLink.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		56711F7692223F83802EE358 /* TouchLinkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchLinkApp.swift; sourceTree = "<group>"; };
+		68125F6DE774B9093035F2EE /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		6AD9E5FBB14D6721A3E75B21 /* ConnectionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionManager.swift; sourceTree = "<group>"; };
+		74C7C007B52C4109D116CF55 /* TouchLinkUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchLinkUITests.swift; sourceTree = "<group>"; };
+		7D6632B5F46BAED8CEF19025 /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
+		7E949FDD368FF6E80665935A /* native_bridge.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = native_bridge.py; sourceTree = "<group>"; };
+		88E43C5388D732E09C6CABF1 /* server.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = server.py; sourceTree = "<group>"; };
+		8EE4499F2D1DC2CE4AFBE08E /* TouchLinkUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TouchLinkUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1EFFBDF71BF2B5AC0C08261 /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; name = web; path = ../web; sourceTree = SOURCE_ROOT; };
+		BE18EB3FD74358414988040B /* TouchLinkMac.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchLinkMac.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		07A08BFD19A6E5DB1BA8F041 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1A353611BFFD5DD8E1490430 /* TouchLink.app */,
+				0A2D03C35C32A20072C69196 /* TouchLinkMac.app */,
+				8EE4499F2D1DC2CE4AFBE08E /* TouchLinkUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		450259EB8B681C53B6B925D1 /* TouchLink */ = {
+			isa = PBXGroup;
+			children = (
+				7E949FDD368FF6E80665935A /* native_bridge.py */,
+				88E43C5388D732E09C6CABF1 /* server.py */,
+			);
+			name = TouchLink;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		4CC8F07DC4938F4FF48D9A3A = {
+			isa = PBXGroup;
+			children = (
+				05A367A1D663749841E3E4F9 /* native */,
+				A1EFFBDF71BF2B5AC0C08261 /* web */,
+				7AF4A60AFC55E07F728A7702 /* App */,
+				79CCB391F7B0937481C4ACB0 /* Mac */,
+				450259EB8B681C53B6B925D1 /* TouchLink */,
+				C4E06E88F39B189CCB4781F5 /* Shared */,
+				DA00B22D20D3AB56A5F8FBD4 /* UITests */,
+				07A08BFD19A6E5DB1BA8F041 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		79CCB391F7B0937481C4ACB0 /* Mac */ = {
+			isa = PBXGroup;
+			children = (
+				BE18EB3FD74358414988040B /* TouchLinkMac.swift */,
+			);
+			path = Mac;
+			sourceTree = "<group>";
+		};
+		7AF4A60AFC55E07F728A7702 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				6AD9E5FBB14D6721A3E75B21 /* ConnectionManager.swift */,
+				7D6632B5F46BAED8CEF19025 /* KeyboardView.swift */,
+				68125F6DE774B9093035F2EE /* RootView.swift */,
+				56711F7692223F83802EE358 /* TouchLinkApp.swift */,
+				16885FF78A5929F2AAF02D07 /* TouchpadView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		C4E06E88F39B189CCB4781F5 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				0C77D6AACFBAC2363F0DAF02 /* InputCore.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		DA00B22D20D3AB56A5F8FBD4 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				74C7C007B52C4109D116CF55 /* TouchLinkUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1D08015E9B0C9824B828BFC0 /* TouchLink */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 33BA6975527B746793763A2B /* Build configuration list for PBXNativeTarget "TouchLink" */;
+			buildPhases = (
+				A1463FD15509418DE01AC475 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TouchLink;
+			packageProductDependencies = (
+			);
+			productName = TouchLink;
+			productReference = 1A353611BFFD5DD8E1490430 /* TouchLink.app */;
+			productType = "com.apple.product-type.application";
+		};
+		55F77D050A5DA1EF98044E57 /* TouchLinkMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 179200472003B8CB75FCB8AD /* Build configuration list for PBXNativeTarget "TouchLinkMac" */;
+			buildPhases = (
+				C4EE276605CA439B98D34DB0 /* Sources */,
+				F1BAAAB2685F0E513C82BE3B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TouchLinkMac;
+			packageProductDependencies = (
+			);
+			productName = TouchLinkMac;
+			productReference = 0A2D03C35C32A20072C69196 /* TouchLinkMac.app */;
+			productType = "com.apple.product-type.application";
+		};
+		6CD6D54E9E7CD494E15A5972 /* TouchLinkUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B24EBB16AA834D297F227552 /* Build configuration list for PBXNativeTarget "TouchLinkUITests" */;
+			buildPhases = (
+				1910CD10C1651AE40CCF989F /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3DD6227EDD826AEE870E568A /* PBXTargetDependency */,
+			);
+			name = TouchLinkUITests;
+			packageProductDependencies = (
+			);
+			productName = TouchLinkUITests;
+			productReference = 8EE4499F2D1DC2CE4AFBE08E /* TouchLinkUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		8157ACBD89838BACDBD1BFAB /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					6CD6D54E9E7CD494E15A5972 = {
+						TestTargetID = 1D08015E9B0C9824B828BFC0;
+					};
+				};
+			};
+			buildConfigurationList = 44C457FB6FD20281E27E3B91 /* Build configuration list for PBXProject "TouchLink" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 4CC8F07DC4938F4FF48D9A3A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 07A08BFD19A6E5DB1BA8F041 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				1D08015E9B0C9824B828BFC0 /* TouchLink */,
+				55F77D050A5DA1EF98044E57 /* TouchLinkMac */,
+				6CD6D54E9E7CD494E15A5972 /* TouchLinkUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F1BAAAB2685F0E513C82BE3B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8222377C279B2B92C6708793 /* native in Resources */,
+				B530D8D096C30D7284D9388B /* native_bridge.py in Resources */,
+				35824886661752D46FD8F048 /* server.py in Resources */,
+				162E549EEC9BA85C162F92D9 /* web in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1910CD10C1651AE40CCF989F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3D198FA6CAA9EA858BEDF0DD /* TouchLinkUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1463FD15509418DE01AC475 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				58A99E98D68C47FD60B17F06 /* ConnectionManager.swift in Sources */,
+				C9FFBEFE40D0486C59FA1E83 /* InputCore.swift in Sources */,
+				1747BC7106C298D791D78973 /* KeyboardView.swift in Sources */,
+				C5ECB5E42AA9ACA4AD53929D /* RootView.swift in Sources */,
+				B4150BB54FCE7F94773C1D8E /* TouchLinkApp.swift in Sources */,
+				23CA3AA65933F02798BB759F /* TouchpadView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C4EE276605CA439B98D34DB0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9C3FCA6F64D59943DB1307C0 /* TouchLinkMac.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3DD6227EDD826AEE870E568A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1D08015E9B0C9824B828BFC0 /* TouchLink */;
+			targetProxy = 72B6BE9E87D13B5BAD4DA98A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		19FE78E53ED3DA90B438F4FE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.aerocrafter.touchlink.remote.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = TouchLink;
+			};
+			name = Release;
+		};
+		1B305DE5526347F8A4A61011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.aerocrafter.touchlink.remote;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		2EE1D6F8A057C396A6B647F2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		5E660B1B601315BD75FAD5F6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.aerocrafter.touchlink.remote.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = TouchLink;
+			};
+			name = Debug;
+		};
+		698CA57062973DC79011A607 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Mac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.aerocrafter.touchlink.mac;
+				PRODUCT_NAME = TouchLink;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		76C16C863F95353A544BD13F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.aerocrafter.touchlink.remote;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AE7CD827F2772A556CCFB89E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Mac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.aerocrafter.touchlink.mac;
+				PRODUCT_NAME = TouchLink;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		AEF6BE9C8818114B4CAE11D9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		179200472003B8CB75FCB8AD /* Build configuration list for PBXNativeTarget "TouchLinkMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				698CA57062973DC79011A607 /* Debug */,
+				AE7CD827F2772A556CCFB89E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		33BA6975527B746793763A2B /* Build configuration list for PBXNativeTarget "TouchLink" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1B305DE5526347F8A4A61011 /* Debug */,
+				76C16C863F95353A544BD13F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		44C457FB6FD20281E27E3B91 /* Build configuration list for PBXProject "TouchLink" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2EE1D6F8A057C396A6B647F2 /* Debug */,
+				AEF6BE9C8818114B4CAE11D9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B24EBB16AA834D297F227552 /* Build configuration list for PBXNativeTarget "TouchLinkUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E660B1B601315BD75FAD5F6 /* Debug */,
+				19FE78E53ED3DA90B438F4FE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 8157ACBD89838BACDBD1BFAB /* Project object */;
+}

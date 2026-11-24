@@ -1,0 +1,92 @@
+name: TouchLink
+options:
+  bundleIdPrefix: io.github.aerocrafter.touchlink
+  deploymentTarget:
+    iOS: '16.0'
+    macOS: '13.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+targets:
+  TouchLink:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: [Info.plist]
+      - path: Shared
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: TouchLink
+        LSRequiresIPhoneOS: true
+        NSLocalNetworkUsageDescription: 用于自动发现并连接你配对的 Mac。
+        NSBonjourServices:
+          - _touchlink._tcp
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.aerocrafter.touchlink.remote
+        TARGETED_DEVICE_FAMILY: '1,2'
+        SUPPORTS_MACCATALYST: NO
+  TouchLinkMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: Mac
+        excludes: [Info.plist]
+      - path: ../server.py
+        buildPhase: resources
+      - path: ../native_bridge.py
+        buildPhase: resources
+      - path: ../native
+        type: folder
+        buildPhase: resources
+      - path: ../web
+        type: folder
+        buildPhase: resources
+    info:
+      path: Mac/Info.plist
+      properties:
+        CFBundleDisplayName: TouchLink
+        NSLocalNetworkUsageDescription: 用于让已配对的 iPhone 和 iPad 自动发现此 Mac。
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.aerocrafter.touchlink.mac
+        PRODUCT_NAME: TouchLink
+        ENABLE_APP_SANDBOX: NO
+        GENERATE_INFOPLIST_FILE: NO
+  TouchLinkUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: TouchLink
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.aerocrafter.touchlink.remote.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: TouchLink
+schemes:
+  TouchLink:
+    build:
+      targets:
+        TouchLink: all
+        TouchLinkUITests: [test]
+    test:
+      targets:
+        - TouchLinkUITests
+  TouchLinkMac:
+    build:
+      targets:
+        TouchLinkMac: all
