@@ -5,6 +5,10 @@
 - **iPhone：全屏纯黑触控板。** 打开即可滑动操控鼠标，不显示多余界面。
 - **iPad：全屏纯黑键盘。** 打开后键盘自动就绪，直接用原装键盘（或屏幕键盘）打字，内容实时进入 Mac。
 
+| iPhone：全黑触控板（USB · 2 ms） | iPad：全黑键盘（USB · 1 ms） |
+| --- | --- |
+| ![iPhone trackpad](docs/iphone-trackpad.png) | ![iPad keyboard](docs/ipad-keyboard.png) |
+
 ## 安装
 
 ### Mac 端
