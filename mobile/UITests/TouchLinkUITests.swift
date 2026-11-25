@@ -77,8 +77,15 @@ final class TouchLinkUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "The keyboard should appear again")
         keyboard.tap()
         keyboard.typeText("Hi")
-        XCTAssertTrue(app.staticTexts["input-preview"].waitForExistence(timeout: 3),
-                      "Typed text should be visible in the preview bar")
+        // Lock mode hides all controls except the unlock button.
+        let lock = app.buttons["lock-button"]
+        XCTAssertTrue(lock.waitForExistence(timeout: 3), "There should be a lock button")
+        lock.tap()
+        XCTAssertFalse(app.buttons["menu"].exists, "Locked mode should hide the menu button")
+        XCTAssertFalse(app.buttons["keyboard-toggle"].exists, "Locked mode should hide the keyboard button")
+        lock.tap()
+        XCTAssertTrue(app.buttons["keyboard-toggle"].waitForExistence(timeout: 3),
+                      "Unlocking should restore the keyboard toggle")
         toggle.tap()
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
 

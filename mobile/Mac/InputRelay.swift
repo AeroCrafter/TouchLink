@@ -16,6 +16,7 @@ final class InputRelay {
     private var lastClickCount: Int64 = 0
     private var handledEvents = 0
     private var eventCounts: [String: Int] = [:]
+    private lazy var eventSource = CGEventSource(stateID: .hidSystemState)
 
     private let keyCodes: [String: CGKeyCode] = [
         "KeyA": 0, "KeyS": 1, "KeyD": 2, "KeyF": 3, "KeyH": 4, "KeyG": 5,
@@ -103,8 +104,27 @@ final class InputRelay {
 
     private func cursorPosition() -> CGPoint { CGEvent(source: nil)?.location ?? .zero }
 
+    /// Bounds of all active displays. Synthetic relative movement is clamped to
+    /// them so the cursor cannot wander into virtual off-screen space.
+    private func activeDisplayBounds() -> CGRect {
+        var displays = [CGDirectDisplayID](repeating: 0, count: 16)
+        var count: UInt32 = 0
+        guard CGGetActiveDisplayList(16, &displays, &count) == .success, count > 0 else {
+            return CGRect(x: 0, y: 0, width: 1512, height: 982)
+        }
+        var union = CGRect.null
+        for index in 0..<Int(count) { union = union.union(CGDisplayBounds(displays[index])) }
+        return union.isNull ? CGRect(x: 0, y: 0, width: 1512, height: 982) : union
+    }
+
+    private func clamped(_ point: CGPoint) -> CGPoint {
+        let bounds = activeDisplayBounds()
+        return CGPoint(x: min(max(point.x, bounds.minX + 0.5), bounds.maxX - 1.5),
+                       y: min(max(point.y, bounds.minY + 0.5), bounds.maxY - 1.5))
+    }
+
     private func mouse(_ type: CGEventType, at position: CGPoint, button: CGMouseButton, clickCount: Int64 = 1) {
-        guard let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: position, mouseButton: button) else { return }
+        guard let event = CGEvent(mouseEventSource: eventSource, mouseType: type, mouseCursorPosition: clamped(position), mouseButton: button) else { return }
         event.setIntegerValueField(.mouseEventClickState, value: clickCount)
         event.post(tap: .cghidEventTap)
     }
@@ -129,7 +149,7 @@ final class InputRelay {
             let units = Array(value.utf16)
             guard !units.isEmpty else { return }
             for down in [true, false] {
-                guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down) else { continue }
+                guard let event = CGEvent(keyboardEventSource: eventSource, virtualKey: 0, keyDown: down) else { continue }
                 units.withUnsafeBufferPointer { buffer in
                     event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: buffer.baseAddress)
                 }
@@ -177,11 +197,11 @@ final class InputRelay {
             guard let x = command["x"] as? Double, let y = command["y"] as? Double else { break }
             let current = cursorPosition()
             mouse(isDragging ? .leftMouseDragged : .mouseMoved,
-                  at: CGPoint(x: current.x + x, y: current.y + y), button: .left)
+                  at: clamped(CGPoint(x: current.x + x, y: current.y + y)), button: .left)
             return ["ok": true]
         case "scroll":
             guard let x = command["x"] as? Double, let y = command["y"] as? Double else { break }
-            if let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2,
+            if let event = CGEvent(scrollWheelEvent2Source: eventSource, units: .pixel, wheelCount: 2,
                                    wheel1: Int32(y.rounded()), wheel2: Int32(x.rounded()), wheel3: 0) {
                 event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
                 event.post(tap: .cghidEventTap)

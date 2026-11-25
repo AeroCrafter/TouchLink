@@ -5,11 +5,6 @@ import UIKit
 /// hide dismisses it while the rest of the screen stays a trackpad.
 final class KeyboardController: ObservableObject {
     @Published var visible: Bool
-    /// Text currently being composed by the input method (e.g. Pinyin).
-    @Published var composing = ""
-    /// Recently committed text, shown briefly so typing is visible.
-    @Published var recent = ""
-    private var clearRecent: DispatchWorkItem?
     weak var textView: RemoteTextView?
 
     init(visible: Bool) { self.visible = visible }
@@ -23,23 +18,6 @@ final class KeyboardController: ObservableObject {
         visible.toggle()
         UserDefaults.standard.set(visible, forKey: "touchlink.keyboardVisible")
         apply()
-    }
-
-    func updateComposition(_ text: String) {
-        DispatchQueue.main.async {
-            if self.composing != text { self.composing = text }
-        }
-    }
-
-    func noteCommitted(_ text: String) {
-        guard !text.isEmpty else { return }
-        clearRecent?.cancel()
-        DispatchQueue.main.async {
-            self.recent = String((self.recent + text).suffix(14))
-            let work = DispatchWorkItem { [weak self] in self?.recent = "" }
-            self.clearRecent = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2, execute: work)
-        }
     }
 
     func apply() {
@@ -122,24 +100,65 @@ final class RemoteTextView: UITextView, UITextViewDelegate {
     }
 
     func textViewDidChange(_ textView: UITextView) {
-        if markedTextRange != nil {
-            // Chinese/Japanese input method is still composing: show the raw
-            // Pinyin/composition text above the keyboard and wait for commit.
-            controller?.updateComposition(text ?? "")
-            return
-        }
-        controller?.updateComposition("")
+        // While the iOS input method is composing (e.g. Pinyin), keep the text
+        // local. Hardware keyboards bypass this path entirely (raw key codes are
+        // forwarded in pressesBegan), so on-screen IME typing still works as
+        // committed text; for Mac-side candidates use an ABC keyboard.
+        if markedTextRange != nil { return }
         guard !text.isEmpty else { return }
         let value = text ?? ""
         text = ""
-        controller?.noteCommitted(value)
-        var scalars = Array(value.unicodeScalars)
-        while !scalars.isEmpty {
-            let chunk = String(String.UnicodeScalarView(scalars.prefix(500)))
-            scalars.removeFirst(min(500, scalars.count))
-            emit?(InputEvent(type: "text", text: chunk))
-        }
+        forward(value)
     }
+
+    /// Send printable ASCII as real key events so the Mac's own input method
+    /// (e.g. Pinyin) shows candidates on the Mac screen; non-ASCII text is sent
+    /// directly.
+    private func forward(_ value: String) {
+        var pendingText = ""
+        func flushText() {
+            guard !pendingText.isEmpty else { return }
+            emit?(InputEvent(type: "text", text: pendingText))
+            pendingText = ""
+        }
+        for character in value {
+            if character == "\n" {
+                flushText()
+                emit?(InputEvent(type: "key", code: "Enter", modifiers: []))
+                continue
+            }
+            if let mapping = Self.characterMapping[character] {
+                flushText()
+                emit?(InputEvent(type: "key", code: mapping.code,
+                                 modifiers: mapping.shift ? ["shift"] : []))
+            } else {
+                pendingText.append(character)
+            }
+        }
+        flushText()
+    }
+
+    private static let characterMapping: [Character: (code: String, shift: Bool)] = {
+        var map: [Character: (String, Bool)] = [:]
+        for scalar in UnicodeScalar("a").value...UnicodeScalar("z").value {
+            let letter = Character(UnicodeScalar(scalar)!)
+            map[letter] = ("Key" + String(letter).uppercased(), false)
+        }
+        let digits = ["0": "Digit0", "1": "Digit1", "2": "Digit2", "3": "Digit3", "4": "Digit4",
+                      "5": "Digit5", "6": "Digit6", "7": "Digit7", "8": "Digit8", "9": "Digit9"]
+        for (character, code) in digits { map[Character(character)] = (code, false) }
+        let plain: [Character: String] = [" ": "Space", "-": "Minus", "=": "Equal",
+            "[": "BracketLeft", "]": "BracketRight", "\\": "Backslash", ";": "Semicolon",
+            "'": "Quote", "`": "Backquote", ",": "Comma", ".": "Period", "/": "Slash"]
+        for (character, code) in plain { map[character] = (code, false) }
+        let shifted: [Character: String] = ["_": "Minus", "+": "Equal", "{": "BracketLeft",
+            "}": "BracketRight", "|": "Backslash", ":": "Semicolon", "\"": "Quote",
+            "~": "Backquote", "<": "Comma", ">": "Period", "?": "Slash",
+            "!": "Digit1", "@": "Digit2", "#": "Digit3", "$": "Digit4", "%": "Digit5",
+            "^": "Digit6", "&": "Digit7", "*": "Digit8", "(": "Digit9", ")": "Digit0"]
+        for (character, code) in shifted { map[character] = (code, true) }
+        return map
+    }()
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText value: String) -> Bool {
         if value == "\n" && markedTextRange == nil {
@@ -160,14 +179,10 @@ final class RemoteTextView: UITextView, UITextViewDelegate {
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         var remaining = Set<UIPress>()
         for press in presses {
-            guard markedTextRange == nil, let key = press.key, let code = Self.code(for: key.keyCode.rawValue) else {
+            guard let key = press.key, let code = Self.code(for: key.keyCode.rawValue) else {
                 remaining.insert(press); continue
             }
             let flags = key.modifierFlags
-            let special = Self.specialCodes.contains(code) || code.hasPrefix("F")
-            guard special || flags.contains(.command) || flags.contains(.control) else {
-                remaining.insert(press); continue
-            }
             var modifiers = [String]()
             if flags.contains(.shift) { modifiers.append("shift") }
             if flags.contains(.control) { modifiers.append("control") }

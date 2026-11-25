@@ -27,7 +27,33 @@ import Foundation
         gesture.hold(at: 3.5)
         gesture.move([InputPoint(id: 1, x: 15, y: 0)])
         gesture.cancel()
-        let output = TestOutput(events: events,
+
+        // Three-finger drag (MacBook "three finger drag" equivalent).
+        var three = [InputEvent]()
+        let g3 = GestureTracker { three.append($0) }
+        let a = InputPoint(id: 1, x: 0, y: 0), b = InputPoint(id: 2, x: 10, y: 0), c = InputPoint(id: 3, x: 0, y: 10)
+        g3.start([a, b, c], at: 10)
+        g3.move([InputPoint(id: 1, x: 5, y: 5), InputPoint(id: 2, x: 15, y: 5), InputPoint(id: 3, x: 5, y: 15)], at: 10.02)
+        g3.move([InputPoint(id: 1, x: 10, y: 10), InputPoint(id: 2, x: 20, y: 10), InputPoint(id: 3, x: 10, y: 20)], at: 10.04)
+        g3.end([], at: 10.1)
+
+        // Four-finger swipe (Mission Control / spaces shortcut).
+        var four = [InputEvent]()
+        let g4 = GestureTracker { four.append($0) }
+        let f = [InputPoint(id: 1, x: 0, y: 0), InputPoint(id: 2, x: 10, y: 0),
+                 InputPoint(id: 3, x: 0, y: 10), InputPoint(id: 4, x: 10, y: 10)]
+        g4.start(f, at: 20)
+        g4.move(f.map { InputPoint(id: $0.id, x: $0.x + 60, y: $0.y) }, at: 20.05)
+        g4.end([], at: 20.2)
+
+        // Pinch zoom.
+        var pinch = [InputEvent]()
+        let g5 = GestureTracker { pinch.append($0) }
+        g5.start([InputPoint(id: 1, x: 0, y: 0), InputPoint(id: 2, x: 10, y: 0)], at: 30)
+        g5.move([InputPoint(id: 1, x: 0, y: 0), InputPoint(id: 2, x: 60, y: 0)], at: 30.02)
+        g5.cancel()
+
+        let output = TestOutput(events: events, three: three, four: four, pinch: pinch,
             usb: TransportChoice.select(wifi: true, usb: true).rawValue,
             wifi: TransportChoice.select(wifi: true, usb: false).rawValue,
             proof: AuthProof.make(token: "test-token", nonceHex: "00010203") ?? "invalid")
@@ -36,7 +62,7 @@ import Foundation
         print(String(data: try encoder.encode(output), encoding: .utf8)!)
     }
 }
-struct TestOutput: Encodable { let events: [InputEvent]; let usb: String; let wifi: String; let proof: String }
+struct TestOutput: Encodable { let events: [InputEvent]; let three: [InputEvent]; let four: [InputEvent]; let pinch: [InputEvent]; let usb: String; let wifi: String; let proof: String }
 '''
 
 
@@ -50,6 +76,18 @@ class MobileCoreTest(unittest.TestCase):
             harness.write_text(HARNESS)
             subprocess.run(['swiftc', str(SOURCE), str(harness), '-o', str(executable)], check=True, capture_output=True, text=True)
             result = json.loads(subprocess.check_output([str(executable)], text=True))
+        self.assertEqual(result['three'], [
+            {'type': 'drag_start'},
+            {'type': 'move', 'x': 5, 'y': 5},
+            {'type': 'move', 'x': 5, 'y': 5},
+            {'type': 'drag_end'},
+        ])
+        self.assertEqual(result['four'], [
+            {'type': 'key', 'code': 'ArrowRight', 'modifiers': ['control']},
+        ])
+        self.assertEqual(result['pinch'], [
+            {'type': 'key', 'code': 'Equal', 'modifiers': ['meta']},
+        ])
         self.assertEqual(result['usb'], 'usb')
         self.assertEqual(result['wifi'], 'wifi')
         self.assertEqual(result['events'], [

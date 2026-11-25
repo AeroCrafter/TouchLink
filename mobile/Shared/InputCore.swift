@@ -51,6 +51,11 @@ final class GestureTracker {
     private var anchor = (x: 0.0, y: 0.0)
     private var lastMoveTime = 0.0
     private var scrollVelocity = (x: 0.0, y: 0.0)
+    private var threeFingerDragging = false
+    private var lastPinchDistance = 0.0
+    private var pinchAccum = 0.0
+    private var fourFingerDX = 0.0
+    private var fourFingerDY = 0.0
 
     /// scale multiplies finger travel before it becomes pointer movement, so a
     /// short phone swipe can cross a large Mac display like a real trackpad.
@@ -66,10 +71,13 @@ final class GestureTracker {
     private func reset() {
         points = []; maximum = 0; distance = 0; started = 0; dragging = false; anchor = (0, 0)
         lastMoveTime = 0; scrollVelocity = (0, 0)
+        threeFingerDragging = false
+        lastPinchDistance = 0; pinchAccum = 0
+        fourFingerDX = 0; fourFingerDY = 0
     }
 
     /// Two-finger movement currently in progress (used for inertial scrolling).
-    var isScrolling: Bool { maximum >= 2 && !dragging && distance >= 6 }
+    var isScrolling: Bool { maximum == 2 && !dragging && distance >= 6 }
 
     /// Last two-finger scroll velocity in trackpad points per second.
     func lastScrollVelocity() -> (x: Double, y: Double) { scrollVelocity }
@@ -80,6 +88,10 @@ final class GestureTracker {
         points = newPoints
         maximum = max(maximum, newPoints.count)
         anchor = center(newPoints)
+        if newPoints.count == 2 {
+            lastPinchDistance = hypot(newPoints[0].x - newPoints[1].x,
+                                      newPoints[0].y - newPoints[1].y)
+        }
     }
     func move(_ newPoints: [InputPoint], at time: Double = 0) {
         guard !points.isEmpty, !newPoints.isEmpty else { return }
@@ -87,6 +99,51 @@ final class GestureTracker {
         guard newPoints.count == points.count else { points = newPoints; anchor = next; return }
         let rawX = next.x - anchor.x
         let rawY = next.y - anchor.y
+
+        // Three-finger drag: emulate the MacBook "three finger drag" gesture,
+        // which normally needs a system setting, by pressing the button for the
+        // whole movement.
+        if newPoints.count == 3 {
+            if !threeFingerDragging && !dragging && (abs(rawX) + abs(rawY)) > 1.5 {
+                threeFingerDragging = true
+                emit(InputEvent(type: "drag_start"))
+            }
+            let x = max(-200, min(200, (rawX * scale * 100.0).rounded() / 100.0))
+            let y = max(-200, min(200, (rawY * scale * 100.0).rounded() / 100.0))
+            distance += hypot(x, y)
+            points = newPoints; anchor = next
+            if threeFingerDragging && (x != 0 || y != 0) {
+                emit(InputEvent(type: "move", x: x, y: y))
+            }
+            return
+        }
+
+        // Four-finger swipes: Mission Control / App Exposé / switch spaces.
+        if newPoints.count >= 4 {
+            fourFingerDX += rawX
+            fourFingerDY += rawY
+            points = newPoints; anchor = next
+            return
+        }
+
+        // Two-finger pinch: zoom with Cmd+= / Cmd+- (works in most apps).
+        if newPoints.count == 2 {
+            let pinchDistance = hypot(newPoints[0].x - newPoints[1].x,
+                                      newPoints[0].y - newPoints[1].y)
+            let distanceChange = pinchDistance - lastPinchDistance
+            lastPinchDistance = pinchDistance
+            let centerMove = hypot(rawX, rawY)
+            if abs(distanceChange) > 3.0 && centerMove < abs(distanceChange) * 0.9 {
+                pinchAccum += distanceChange
+                if abs(pinchAccum) >= 26 {
+                    let zoomIn = pinchAccum > 0
+                    emit(InputEvent(type: "key", code: zoomIn ? "Equal" : "Minus", modifiers: ["meta"]))
+                    pinchAccum = 0
+                }
+                points = newPoints; anchor = next
+                return
+            }
+        }
 
         // Velocity-based acceleration: quick swipes travel further, slow ones
         // stay precise — much closer to an Apple trackpad than a linear scale.
@@ -117,7 +174,18 @@ final class GestureTracker {
         guard !points.isEmpty else { return }
         points = remaining
         if !remaining.isEmpty { anchor = center(remaining); return }
-        if dragging { emit(InputEvent(type: "drag_end")) }
+        if threeFingerDragging {
+            emit(InputEvent(type: "drag_end"))
+        } else if maximum >= 4, time - started < 1.2,
+                  max(abs(fourFingerDX), abs(fourFingerDY)) > 40 {
+            if abs(fourFingerDX) > abs(fourFingerDY) {
+                emit(InputEvent(type: "key", code: fourFingerDX > 0 ? "ArrowRight" : "ArrowLeft",
+                                modifiers: ["control"]))
+            } else {
+                emit(InputEvent(type: "key", code: fourFingerDY > 0 ? "ArrowDown" : "ArrowUp",
+                                modifiers: ["control"]))
+            }
+        } else if dragging { emit(InputEvent(type: "drag_end")) }
         else if distance < 8 && time - started < 0.4 {
             if maximum == 1 { emit(InputEvent(type: "click", button: "left")) }
             if maximum == 2 { emit(InputEvent(type: "click", button: "right")) }
@@ -126,6 +194,7 @@ final class GestureTracker {
     }
     func cancel() {
         if dragging { emit(InputEvent(type: "drag_end")) }
+        if threeFingerDragging { emit(InputEvent(type: "drag_end")) }
         reset()
     }
 }

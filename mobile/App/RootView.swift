@@ -10,6 +10,7 @@ struct RootView: View {
     @StateObject private var keyboard: KeyboardController
     @State private var showForget = false
     @State private var hintVisible = true
+    @State private var locked = false
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -31,10 +32,19 @@ struct RootView: View {
             overlay
         }
         .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
+        .defersSystemGestures(on: locked ? .all : [])
         .preferredColorScheme(.dark)
         .onAppear {
             keyboard.apply()
             withAnimation(.easeIn(duration: 1.2).delay(6.0)) { hintVisible = false }
+        }
+        .onChange(of: locked) { value in
+            UIApplication.shared.isIdleTimerDisabled = value
+            if value {
+                keyboard.visible = false
+                keyboard.apply()
+            }
         }
         .confirmationDialog("忘记这台 Mac？", isPresented: $showForget) {
             Button("忘记这台 Mac", role: .destructive) { manager.forgetMac() }
@@ -45,29 +55,49 @@ struct RootView: View {
     private var overlay: some View {
         VStack {
             HStack(alignment: .top, spacing: 10) {
-                StatusPill(manager: manager)
+                if !locked { StatusPill(manager: manager) }
                 Spacer()
-                Button { keyboard.toggle() } label: {
-                    Image(systemName: keyboard.visible ? "keyboard.chevron.compact.down" : "keyboard")
+                if !locked {
+                    Button { keyboard.toggle() } label: {
+                        Image(systemName: keyboard.visible ? "keyboard.chevron.compact.down" : "keyboard")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.5))
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("keyboard-toggle")
+                    .accessibilityLabel(keyboard.visible ? "收起键盘" : "显示键盘")
+                    Button { showForget = true } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white.opacity(0.28))
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("menu")
+                    .accessibilityLabel("配对选项")
+                }
+                Button {
+                    UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+                    withAnimation(.easeOut(duration: 0.15)) { locked.toggle() }
+                } label: {
+                    Image(systemName: locked ? "lock.fill" : "lock.open")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.5))
+                        .foregroundStyle(locked ? Color(red: 0.59, green: 0.77, blue: 0.34) : .white.opacity(0.4))
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
                 }
-                .accessibilityIdentifier("keyboard-toggle")
-                .accessibilityLabel(keyboard.visible ? "收起键盘" : "显示键盘")
-                Button { showForget = true } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.28))
-                        .frame(width: 36, height: 36)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityIdentifier("menu")
-                .accessibilityLabel("配对选项")
+                .accessibilityIdentifier("lock-button")
+                .accessibilityLabel(locked ? "解锁" : "锁定触控板")
             }
             .padding(.horizontal, 16)
             .padding(.top, 4)
+            if locked {
+                Text("已锁定 · 点右上角锁解锁")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.25))
+                    .padding(.top, 2)
+            }
             Spacer()
         }
     }
@@ -106,13 +136,7 @@ private struct ControlScreen: View {
     @ObservedObject var manager: ConnectionManager
     @ObservedObject var keyboard: KeyboardController
     @Binding var hintVisible: Bool
-    @State private var keyboardHeight: CGFloat = 0
-
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-
-    private var previewText: String {
-        keyboard.composing.isEmpty ? keyboard.recent : keyboard.composing
-    }
 
     var body: some View {
         ZStack {
@@ -127,9 +151,8 @@ private struct ControlScreen: View {
                 VStack {
                     Spacer().frame(height: 62)
                     Text(keyboard.visible
-                         ? (isPad ? "键盘上方区域可滑动控制鼠标" : "键盘上方区域可滑动控制鼠标")
-                         : (isPad ? "整块区域都是触控板 · 右上角键盘按钮可打字"
-                                  : "整块区域都是触控板 · 右上角键盘按钮可打字"))
+                         ? "键盘上方可滑动鼠标 · 三指拖动 / 四指切换桌面"
+                         : "整块区域都是触控板 · 三指拖动 · 四指切换桌面")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.white.opacity(0.22))
                         .multilineTextAlignment(.center)
@@ -140,31 +163,6 @@ private struct ControlScreen: View {
             }
         }
         .onAppear { keyboard.apply() }
-        .overlay(alignment: .bottom) {
-            if keyboard.visible && !previewText.isEmpty {
-                Text(previewText)
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.88))
-                    .lineLimit(1)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 11)
-                    .background(Color(red: 0.10, green: 0.13, blue: 0.11).opacity(0.92), in: Capsule())
-                    .overlay(Capsule().stroke(Color.white.opacity(0.10), lineWidth: 0.5))
-                    .padding(.horizontal, 40)
-                    .padding(.bottom, keyboardHeight + 10)
-                    .allowsHitTesting(false)
-                    .accessibilityIdentifier("input-preview")
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-            let screen = UIScreen.main.bounds
-            let overlap = max(0, screen.maxY - frame.minY)
-            withAnimation(.easeOut(duration: 0.18)) { keyboardHeight = overlap }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            withAnimation(.easeOut(duration: 0.18)) { keyboardHeight = 0 }
-        }
     }
 }
 
