@@ -261,8 +261,28 @@ class NativeBridge:
         self.listener.listen(16)
         self.listener.settimeout(1)
         port = self.listener.getsockname()[1]
+        service_name = 'TouchLink-' + self.store.server_id[:8]
+        # A previous crashed instance can leave an orphaned dns-sd advertiser
+        # that points at a dead port and shadows the new one. Only reap
+        # processes that were reparented to launchd (ppid 1), never anything
+        # that merely mentions this string on a command line.
+        try:
+            listing = subprocess.run(['/bin/ps', '-axo', 'pid=,ppid=,command='],
+                                     capture_output=True, text=True, check=True).stdout
+            for line in listing.splitlines():
+                fields = line.split(None, 2)
+                if len(fields) != 3:
+                    continue
+                pid, ppid, command = fields
+                if ppid == '1' and command.startswith(f'/usr/bin/dns-sd -R {service_name}'):
+                    try:
+                        os.kill(int(pid), 9)
+                    except (OSError, ValueError):
+                        pass
+        except (OSError, subprocess.CalledProcessError):
+            pass
         self.advertiser = subprocess.Popen([
-            '/usr/bin/dns-sd', '-R', 'TouchLink-' + self.store.server_id[:8],
+            '/usr/bin/dns-sd', '-R', service_name,
             '_touchlink._tcp', 'local.', str(port)
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         threading.Thread(target=self._accept, daemon=True).start()

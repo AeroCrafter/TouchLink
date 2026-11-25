@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,6 +62,10 @@ class MobileNetworkTest(unittest.TestCase):
                                        env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             try:
                 self.assertEqual(fixture.stdout.readline().strip(), 'READY')
+                # Give mDNS a moment to publish the fixture's service so the
+                # client does not race against another TouchLink on the network
+                # (for example the installed Mac app).
+                time.sleep(2.0)
                 result = subprocess.run([str(executable)], text=True, capture_output=True, timeout=35,
                                         env={**os.environ, 'TOUCHLINK_DEBUG': '1'})
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

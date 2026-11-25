@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import secrets
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -430,12 +431,33 @@ def build_helper():
     return executable
 
 
+def _graceful_terminate(signum, frame):
+    raise KeyboardInterrupt
+
+
+def watch_parent_process():
+    """Exit when the launching Mac app dies, so no orphaned bridge survives."""
+    parent = os.getppid()
+    def watch():
+        while True:
+            time.sleep(2)
+            if os.getppid() != parent:
+                try:
+                    os.kill(os.getpid(), signal.SIGINT)
+                except OSError:
+                    pass
+                return
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def main():
+    signal.signal(signal.SIGTERM, _graceful_terminate)
     parser = argparse.ArgumentParser(description="用手机触控板和 iPad 键盘控制 Mac")
     parser.add_argument("--port", type=int, default=8765, help="监听端口（默认 8765）")
     args = parser.parse_args()
     if sys.platform != "darwin":
         parser.exit(1, "电脑端目前需要 macOS。\n")
+    watch_parent_process()
     helper = None
     try:
         relay_port = os.environ.get("TOUCHLINK_INPUT_PORT")

@@ -11,6 +11,7 @@
 		1747BC7106C298D791D78973 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D6632B5F46BAED8CEF19025 /* KeyboardView.swift */; };
 		23CA3AA65933F02798BB759F /* TouchpadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16885FF78A5929F2AAF02D07 /* TouchpadView.swift */; };
 		35824886661752D46FD8F048 /* server.py in Resources */ = {isa = PBXBuildFile; fileRef = 88E43C5388D732E09C6CABF1 /* server.py */; };
+		3BF5CE24431648F5FF59AEE0 /* BackgroundAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0726F7A145AB0F25916D10E /* BackgroundAgent.swift */; };
 		3D198FA6CAA9EA858BEDF0DD /* TouchLinkUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74C7C007B52C4109D116CF55 /* TouchLinkUITests.swift */; };
 		57B933A9F21ED5A95D99FB7A /* InputRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C6EE3DC82E797B334E0EF2 /* InputRelay.swift */; };
 		58A99E98D68C47FD60B17F06 /* ConnectionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AD9E5FBB14D6721A3E75B21 /* ConnectionManager.swift */; };
@@ -49,6 +50,7 @@
 		A1EFFBDF71BF2B5AC0C08261 /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; name = web; path = ../web; sourceTree = SOURCE_ROOT; };
 		B0C6EE3DC82E797B334E0EF2 /* InputRelay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputRelay.swift; sourceTree = "<group>"; };
 		BE18EB3FD74358414988040B /* TouchLinkMac.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchLinkMac.swift; sourceTree = "<group>"; };
+		C0726F7A145AB0F25916D10E /* BackgroundAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundAgent.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -89,6 +91,7 @@
 		79CCB391F7B0937481C4ACB0 /* Mac */ = {
 			isa = PBXGroup;
 			children = (
+				C0726F7A145AB0F25916D10E /* BackgroundAgent.swift */,
 				B0C6EE3DC82E797B334E0EF2 /* InputRelay.swift */,
 				BE18EB3FD74358414988040B /* TouchLinkMac.swift */,
 			);
@@ -254,6 +257,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3BF5CE24431648F5FF59AEE0 /* BackgroundAgent.swift in Sources */,
 				57B933A9F21ED5A95D99FB7A /* InputRelay.swift in Sources */,
 				9C3FCA6F64D59943DB1307C0 /* TouchLinkMac.swift in Sources */,
 			);

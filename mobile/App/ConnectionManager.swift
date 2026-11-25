@@ -80,7 +80,8 @@ final class ConnectionManager: ObservableObject {
     private let queue = DispatchQueue(label: "io.github.aerocrafter.touchlink.network", qos: .userInteractive)
     private var browser: NWBrowser?
     private var listener: NWListener?
-    private var wifiEndpoint: NWEndpoint?
+    private var wifiEndpoints: [NWEndpoint] = []
+    private var endpointIndex = 0
     private var wifi: Peer?
     private var usb: Peer?
     private var dragPeer: Peer?
@@ -148,7 +149,7 @@ final class ConnectionManager: ObservableObject {
             // Macs so the user can pair again instead of being stuck searching.
             let preferred = expected.map { prefix in services.filter { $0.0.hasPrefix(prefix) } } ?? services
             self.debug("Bonjour found \(services.count) service(s)")
-            self.wifiEndpoint = (preferred.isEmpty ? services : preferred).first?.1
+            self.wifiEndpoints = (preferred.isEmpty ? services : preferred).map { $0.1 }
             if self.wifi == nil { self.connectWiFi() }
         }
         browser.stateUpdateHandler = { [weak self] state in
@@ -160,7 +161,9 @@ final class ConnectionManager: ObservableObject {
     }
 
     private func connectWiFi() {
-        guard wifi == nil, let endpoint = wifiEndpoint else { return }
+        guard wifi == nil, !wifiEndpoints.isEmpty else { return }
+        let endpoint = wifiEndpoints[endpointIndex % wifiEndpoints.count]
+        endpointIndex += 1
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
         let tls = NWProtocolTLS.Options()
@@ -359,7 +362,7 @@ final class ConnectionManager: ObservableObject {
         dragPeer = nil
         wifi?.connection.cancel()
         usb?.connection.cancel()
-        wifi = nil; usb = nil; wifiEndpoint = nil
+        wifi = nil; usb = nil; wifiEndpoints = []; endpointIndex = 0
         browser?.cancel()
         startBrowser()
         refreshState()
