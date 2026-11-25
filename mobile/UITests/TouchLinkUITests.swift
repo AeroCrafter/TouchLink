@@ -61,29 +61,33 @@ final class TouchLinkUITests: XCTestCase {
         waitForPairingScreenToGoAway(app)
         XCTAssertTrue(waitForConnection(app), "The app should connect automatically after pairing: \(statusText(app))")
 
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            // iPad is the keyboard half: black screen with the keyboard ready.
-            let keyboard = app.textViews["keyboard-input"]
-            XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "iPad should present the keyboard sink")
+        // Both iPhone and iPad are now a trackpad with an optional keyboard.
+        let trackpad = app.otherElements["trackpad"]
+        XCTAssertTrue(trackpad.waitForExistence(timeout: 10), "The trackpad should cover the screen")
+        let keyboard = app.textViews["keyboard-input"]
+        XCTAssertTrue(keyboard.exists, "The keyboard sink should be present")
+
+        let toggle = app.buttons["keyboard-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "There should be a keyboard show/hide button")
+        toggle.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.0))
+        if app.keyboards.firstMatch.waitForExistence(timeout: 3) {
             keyboard.tap()
             keyboard.typeText("Hi")
-            XCTAssertFalse(app.otherElements["trackpad"].exists, "iPad should not show the touchpad")
-        } else {
-            // iPhone is the pointer half: full-screen touchpad.
-            let trackpad = app.otherElements["trackpad"]
-            XCTAssertTrue(trackpad.waitForExistence(timeout: 10), "iPhone should present the touchpad")
-            trackpad.tap()
-            let start = trackpad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-            let end = trackpad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
-            start.press(forDuration: 0.05, thenDragTo: end)
-            XCTAssertFalse(app.textViews["keyboard-input"].exists, "iPhone should not show the keyboard sink")
         }
+        toggle.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+
+        // Trackpad keeps working in both keyboard states.
+        trackpad.tap()
+        let start = trackpad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        let end = trackpad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        start.press(forDuration: 0.05, thenDragTo: end)
 
         // Relaunching must reconnect silently: the pairing is remembered.
         app.terminate()
         launch(app)
-        XCTAssertTrue(app.otherElements["trackpad"].waitForExistence(timeout: 10)
-                      || app.textViews["keyboard-input"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.otherElements["trackpad"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.textFields["pairing-code"].exists, "A paired device should not ask for the code again")
         XCTAssertTrue(waitForConnection(app), "A paired device should reconnect automatically: \(statusText(app))")
     }

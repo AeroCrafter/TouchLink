@@ -1,11 +1,47 @@
 import SwiftUI
 import UIKit
 
-/// Keyboard sink for the iPad: an invisible text view that immediately becomes
-/// first responder, so the iPad keyboard (on-screen or the Magic Keyboard)
-/// types straight into the Mac.
+/// Controls the invisible keyboard sink: show raises the software keyboard,
+/// hide dismisses it while the rest of the screen stays a trackpad.
+final class KeyboardController: ObservableObject {
+    @Published var visible: Bool
+    weak var textView: RemoteTextView?
+
+    init(visible: Bool) { self.visible = visible }
+
+    func attach(_ view: RemoteTextView) {
+        textView = view
+        apply()
+    }
+
+    func toggle() {
+        visible.toggle()
+        UserDefaults.standard.set(visible, forKey: "touchlink.keyboardVisible")
+        apply()
+    }
+
+    func apply() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, let view = self.textView, view.window != nil else { return }
+            if self.visible {
+                view.setSoftwareKeyboardHidden(false)
+                if !view.isFirstResponder { _ = view.becomeFirstResponder() }
+            } else if view.isFirstResponder {
+                // Stay first responder (hardware keyboards keep working) while
+                // suppressing the on-screen keyboard.
+                view.setSoftwareKeyboardHidden(true)
+            }
+        }
+    }
+}
+
+/// Keyboard sink: an invisible text view that becomes first responder so the
+/// on-screen keyboard (or a hardware keyboard) types straight into the Mac.
+/// It sits behind the trackpad and never needs touches itself.
 struct KeyboardView: UIViewRepresentable {
+    @ObservedObject var controller: KeyboardController
     let emit: (InputEvent) -> Void
+
     func makeUIView(context: Context) -> RemoteTextView {
         let view = RemoteTextView()
         view.emit = emit
@@ -26,19 +62,34 @@ struct KeyboardView: UIViewRepresentable {
         // Hide the iPad shortcut bar so the screen stays black.
         view.inputAssistantItem.leadingBarButtonGroups = []
         view.inputAssistantItem.trailingBarButtonGroups = []
-        DispatchQueue.main.async { view.becomeFirstResponder() }
+        controller.attach(view)
         return view
     }
     func updateUIView(_ view: RemoteTextView, context: Context) {
         view.emit = emit
-        if view.window != nil && !view.isFirstResponder {
-            DispatchQueue.main.async { view.becomeFirstResponder() }
-        }
+        controller.attach(view)
     }
 }
 
 final class RemoteTextView: UITextView, UITextViewDelegate {
     var emit: ((InputEvent) -> Void)?
+    private var blankInputView: UIView?
+
+    /// Hide the software keyboard without dropping keyboard focus, so a Magic
+    /// Keyboard or other hardware keyboard keeps typing into the Mac.
+    func setSoftwareKeyboardHidden(_ hidden: Bool) {
+        if hidden {
+            if blankInputView == nil {
+                let view = UIView(frame: .zero)
+                view.backgroundColor = .clear
+                blankInputView = view
+            }
+            inputView = blankInputView
+        } else {
+            inputView = nil
+        }
+        reloadInputViews()
+    }
 
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
