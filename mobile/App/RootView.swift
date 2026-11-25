@@ -106,8 +106,13 @@ private struct ControlScreen: View {
     @ObservedObject var manager: ConnectionManager
     @ObservedObject var keyboard: KeyboardController
     @Binding var hintVisible: Bool
+    @State private var keyboardHeight: CGFloat = 0
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private var previewText: String {
+        keyboard.composing.isEmpty ? keyboard.recent : keyboard.composing
+    }
 
     var body: some View {
         ZStack {
@@ -135,6 +140,31 @@ private struct ControlScreen: View {
             }
         }
         .onAppear { keyboard.apply() }
+        .overlay(alignment: .bottom) {
+            if keyboard.visible && !previewText.isEmpty {
+                Text(previewText)
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .lineLimit(1)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 11)
+                    .background(Color(red: 0.10, green: 0.13, blue: 0.11).opacity(0.92), in: Capsule())
+                    .overlay(Capsule().stroke(Color.white.opacity(0.10), lineWidth: 0.5))
+                    .padding(.horizontal, 40)
+                    .padding(.bottom, keyboardHeight + 10)
+                    .allowsHitTesting(false)
+                    .accessibilityIdentifier("input-preview")
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            let screen = UIScreen.main.bounds
+            let overlap = max(0, screen.maxY - frame.minY)
+            withAnimation(.easeOut(duration: 0.18)) { keyboardHeight = overlap }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.18)) { keyboardHeight = 0 }
+        }
     }
 }
 

@@ -69,14 +69,18 @@ final class TouchLinkUITests: XCTestCase {
 
         let toggle = app.buttons["keyboard-toggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "There should be a keyboard show/hide button")
+        // Normalize to the hidden state, then open the keyboard deterministically.
+        if app.keyboards.firstMatch.waitForExistence(timeout: 1) { toggle.tap() }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "The keyboard should hide after tapping the button")
         toggle.tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(1.0))
-        if app.keyboards.firstMatch.waitForExistence(timeout: 3) {
-            keyboard.tap()
-            keyboard.typeText("Hi")
-        }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "The keyboard should appear again")
+        keyboard.tap()
+        keyboard.typeText("Hi")
+        XCTAssertTrue(app.staticTexts["input-preview"].waitForExistence(timeout: 3),
+                      "Typed text should be visible in the preview bar")
         toggle.tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
 
         // Trackpad keeps working in both keyboard states.
         trackpad.tap()

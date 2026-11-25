@@ -49,6 +49,8 @@ final class GestureTracker {
     private var started = 0.0
     private var dragging = false
     private var anchor = (x: 0.0, y: 0.0)
+    private var lastMoveTime = 0.0
+    private var scrollVelocity = (x: 0.0, y: 0.0)
 
     /// scale multiplies finger travel before it becomes pointer movement, so a
     /// short phone swipe can cross a large Mac display like a real trackpad.
@@ -63,7 +65,14 @@ final class GestureTracker {
     }
     private func reset() {
         points = []; maximum = 0; distance = 0; started = 0; dragging = false; anchor = (0, 0)
+        lastMoveTime = 0; scrollVelocity = (0, 0)
     }
+
+    /// Two-finger movement currently in progress (used for inertial scrolling).
+    var isScrolling: Bool { maximum >= 2 && !dragging && distance >= 6 }
+
+    /// Last two-finger scroll velocity in trackpad points per second.
+    func lastScrollVelocity() -> (x: Double, y: Double) { scrollVelocity }
     func start(_ newPoints: [InputPoint], at time: Double) {
         guard !newPoints.isEmpty else { return }
         if points.isEmpty { reset(); started = time }
@@ -72,14 +81,29 @@ final class GestureTracker {
         maximum = max(maximum, newPoints.count)
         anchor = center(newPoints)
     }
-    func move(_ newPoints: [InputPoint]) {
+    func move(_ newPoints: [InputPoint], at time: Double = 0) {
         guard !points.isEmpty, !newPoints.isEmpty else { return }
         let next = center(newPoints)
         guard newPoints.count == points.count else { points = newPoints; anchor = next; return }
-        let x = max(-200, min(200, ((next.x - anchor.x) * scale * 100.0).rounded() / 100.0))
-        let y = max(-200, min(200, ((next.y - anchor.y) * scale * 100.0).rounded() / 100.0))
+        let rawX = next.x - anchor.x
+        let rawY = next.y - anchor.y
+
+        // Velocity-based acceleration: quick swipes travel further, slow ones
+        // stay precise — much closer to an Apple trackpad than a linear scale.
+        var gain = scale
+        if time > 0 && lastMoveTime > 0 {
+            let dt = max(1.0 / 240.0, time - lastMoveTime)
+            let speed = hypot(rawX, rawY) / dt
+            gain *= 1.0 + min(0.6, speed / 1800.0 * 0.6)
+            if newPoints.count == 2 {
+                scrollVelocity = (gain * rawX / dt, gain * rawY / dt)
+            }
+        }
+        let x = max(-200, min(200, (rawX * gain * 100.0).rounded() / 100.0))
+        let y = max(-200, min(200, (rawY * gain * 100.0).rounded() / 100.0))
         distance += hypot(x, y)
         points = newPoints; anchor = next
+        if time > 0 { lastMoveTime = time }
         guard x != 0 || y != 0 else { return }
         if newPoints.count == 1 && maximum == 1 { emit(InputEvent(type: "move", x: x, y: y)) }
         else if newPoints.count == 2 { emit(InputEvent(type: "scroll", x: x, y: y)) }

@@ -5,6 +5,11 @@ import UIKit
 /// hide dismisses it while the rest of the screen stays a trackpad.
 final class KeyboardController: ObservableObject {
     @Published var visible: Bool
+    /// Text currently being composed by the input method (e.g. Pinyin).
+    @Published var composing = ""
+    /// Recently committed text, shown briefly so typing is visible.
+    @Published var recent = ""
+    private var clearRecent: DispatchWorkItem?
     weak var textView: RemoteTextView?
 
     init(visible: Bool) { self.visible = visible }
@@ -18,6 +23,23 @@ final class KeyboardController: ObservableObject {
         visible.toggle()
         UserDefaults.standard.set(visible, forKey: "touchlink.keyboardVisible")
         apply()
+    }
+
+    func updateComposition(_ text: String) {
+        DispatchQueue.main.async {
+            if self.composing != text { self.composing = text }
+        }
+    }
+
+    func noteCommitted(_ text: String) {
+        guard !text.isEmpty else { return }
+        clearRecent?.cancel()
+        DispatchQueue.main.async {
+            self.recent = String((self.recent + text).suffix(14))
+            let work = DispatchWorkItem { [weak self] in self?.recent = "" }
+            self.clearRecent = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2, execute: work)
+        }
     }
 
     func apply() {
@@ -62,17 +84,20 @@ struct KeyboardView: UIViewRepresentable {
         // Hide the iPad shortcut bar so the screen stays black.
         view.inputAssistantItem.leadingBarButtonGroups = []
         view.inputAssistantItem.trailingBarButtonGroups = []
+        view.controller = controller
         controller.attach(view)
         return view
     }
     func updateUIView(_ view: RemoteTextView, context: Context) {
         view.emit = emit
+        view.controller = controller
         controller.attach(view)
     }
 }
 
 final class RemoteTextView: UITextView, UITextViewDelegate {
     var emit: ((InputEvent) -> Void)?
+    weak var controller: KeyboardController?
     private var blankInputView: UIView?
 
     /// Hide the software keyboard without dropping keyboard focus, so a Magic
@@ -97,9 +122,17 @@ final class RemoteTextView: UITextView, UITextViewDelegate {
     }
 
     func textViewDidChange(_ textView: UITextView) {
-        guard markedTextRange == nil, !text.isEmpty else { return }
+        if markedTextRange != nil {
+            // Chinese/Japanese input method is still composing: show the raw
+            // Pinyin/composition text above the keyboard and wait for commit.
+            controller?.updateComposition(text ?? "")
+            return
+        }
+        controller?.updateComposition("")
+        guard !text.isEmpty else { return }
         let value = text ?? ""
         text = ""
+        controller?.noteCommitted(value)
         var scalars = Array(value.unicodeScalars)
         while !scalars.isEmpty {
             let chunk = String(String.UnicodeScalarView(scalars.prefix(500)))
