@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = ROOT / "server.py"
 if MODULE_PATH.exists():
-    spec = importlib.util.spec_from_file_location("scroll_server", MODULE_PATH)
+    spec = importlib.util.spec_from_file_location("touchlink_server", MODULE_PATH)
     server = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(server)
 else:
@@ -32,6 +32,17 @@ class RecordingController:
 class ServerExistsTest(unittest.TestCase):
     def test_server_is_available(self):
         self.assertIsNotNone(server, "Implement the local remote-control server")
+
+
+@unittest.skipUnless(server, "Server has not been implemented yet")
+class BusyPortTest(unittest.TestCase):
+    def test_busy_port_raises_oserror(self):
+        first = server.create_server("127.0.0.1", 0, "12345678", RecordingController())
+        try:
+            with self.assertRaises(OSError):
+                server.create_server("127.0.0.1", first.server_port, "12345678", RecordingController())
+        finally:
+            first.server_close()
 
 
 @unittest.skipUnless(server, "Server has not been implemented yet")

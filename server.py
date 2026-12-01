@@ -181,6 +181,7 @@ class RemoteState:
 
 class RemoteHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
+    state = None
 
     def __init__(self, address, state):
         super().__init__(address, RemoteHandler)
@@ -189,7 +190,8 @@ class RemoteHTTPServer(ThreadingHTTPServer):
         self.allowed_hosts.add(address[0])
 
     def server_close(self):
-        self.state.close()
+        if self.state is not None:
+            self.state.close()
         super().server_close()
 
 
