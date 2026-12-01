@@ -38,6 +38,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.aerocrafter.touchlink.remote
         TARGETED_DEVICE_FAMILY: '1,2'
         SUPPORTS_MACCATALYST: NO
+        MARKETING_VERSION: '1.0.0'
+        CURRENT_PROJECT_VERSION: '1'
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   TouchLinkMac:
     type: application
     platform: macOS
@@ -54,6 +57,8 @@ targets:
       - path: ../web
         type: folder
         buildPhase: resources
+      - path: Mac/TouchLink.icns
+        buildPhase: resources
     info:
       path: Mac/Info.plist
       properties:
@@ -65,6 +70,8 @@ targets:
         PRODUCT_NAME: TouchLink
         ENABLE_APP_SANDBOX: NO
         GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: '1.0.0'
+        CURRENT_PROJECT_VERSION: '1'
   TouchLinkUITests:
     type: bundle.ui-testing
     platform: iOS
