@@ -1,4 +1,9 @@
-.build/
+.DS_Store
 __pycache__/
 *.py[cod]
-.DS_Store
+.build/
+dist/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.pages
