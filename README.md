@@ -1,126 +1,118 @@
 # TouchLink
 
-把 iPhone 当成 Mac 的触控板，把 iPad 当成 Mac 的键盘。
+Your iPhone as a Mac trackpad, your iPad as a Mac keyboard.
 
-打开 App 就自动连接：插着线走 USB，拔掉线自动切 Wi-Fi。Mac 端是一个常驻后台的小 App，装一次、开机自启，平时不占窗口也不占 Dock。
+Open the app and it connects: USB while the cable is in, Wi-Fi when it's pulled. The Mac side is a small background app — install once, start at login, no window and no Dock icon.
 
 | iPhone | iPad |
 | --- | --- |
-| ![iPhone 触控板](docs/iphone-trackpad.png) | ![iPad 键盘](docs/ipad-keyboard.png) |
+| ![iPhone trackpad](docs/iphone-trackpad.png) | ![iPad keyboard](docs/ipad-keyboard.png) |
 
-设备打开 App 后直接连上后台服务（不需要先打开 Mac 上的窗口）：
+Devices connect straight to the background service, no window to open first:
 
-![自动连接](docs/auto-connect.png)
+![Automatic connection](docs/auto-connect.png)
 
-## 它能做什么
+## What it does
 
-- 整块屏幕就是触控板，纯黑背景，没有多余 UI
-- 单指移动/轻点/双击、单指长按拖动、双指轻点右键、双指滚动（带惯性）
-- 三指拖移、四指上/下滑呼出调度中心、四指左右切换桌面、双指捏合缩放
-- 指针有速度曲线，慢移精细、快滑更远，手感接近 MacBook 触控板
-- 键盘按钮一键弹出/收起；弹出后键盘上方的黑色区域仍然可以滑动鼠标
-- 用 iPad 原装键盘（Magic Keyboard）时，按键会以原始键码转发给 Mac，由 Mac 自己的输入法处理中文，候选窗显示在 Mac 屏幕上
-- 左上角显示当前链路和实时延迟（USB 通常 1–2 ms，Wi-Fi 几毫秒）
-- 触觉反馈：iPhone 点击有震动，两台设备都有跟随手指的圆点和点击波纹
-- 锁定模式：右上角锁图标一键锁住，避免误触退出
+- The whole screen is the trackpad: pure black, no chrome.
+- One finger to move, tap, double-tap, press and drag. Two fingers to right-click, scroll with inertia, or pinch to zoom.
+- Three fingers to drag, four fingers up or down for Mission Control, four left or right to switch desktops.
+- Pointer acceleration tuned so slow moves are precise and fast flicks go further, close to a MacBook trackpad.
+- A keyboard button slides the keyboard in and out; the black strip above it still moves the pointer.
+- With a Magic Keyboard, keys are forwarded as raw key codes and typed by the Mac's own input method, so Chinese candidates appear on the Mac screen.
+- The top left shows the current link and live latency (USB is usually 1–2 ms, Wi-Fi a few milliseconds).
+- Haptics on iPhone taps, plus a dot following your finger and a ripple on click on both devices.
+- A lock button in the top right stops accidental taps from leaving the session.
 
-## 它是怎么连的
+## How it connects
 
 ```
-iPhone / iPad                          Mac
-┌──────────────────┐              ┌─────────────────────────┐
-│ TouchLink.app    │  USB 优先    │ TouchLink.app (后台)     │
-│  · 触控板 / 键盘  │ ◄──────────► │  · Python 桥接 + Bonjour │
-│  · 配对与加密     │  Wi-Fi 回退  │  · CGEvent 注入输入       │
-└──────────────────┘              └─────────────────────────┘
+iPhone / iPad                    Mac
+┌──────────────────┐      ┌───────────────────────────┐
+│ trackpad, keys   │ USB  │ background app            │
+│ pairing, TLS     │◄────►│ Python bridge, Bonjour    │
+└──────────────────┘Wi-Fi └───────────────────────────┘
 ```
 
-- **USB**：iOS 端在 `127.0.0.1:28766` 上监听，Mac 端通过 usbmuxd 把设备端口映射到本机，再走 TLS 连接。数据线即信任，首次连接自动配对。
-- **Wi-Fi**：Mac 端用 Bonjour 广播 `_touchlink._tcp`，设备发现后建立 TLS 连接并固定证书；配对码只在首次连接时输入一次。
-- 两条链路都关了 Nagle（`TCP_NODELAY`），事件逐条发送不缓冲。
-- 输入注入在 Mac App 自己的进程里完成，所以「辅助功能」只需要授权给 TouchLink 一个 App。
+- **USB**: the iOS side listens on `127.0.0.1:28766`; the Mac side maps the device port through usbmuxd and connects over TLS. The cable is the trust, so pairing is automatic.
+- **Wi-Fi**: the Mac advertises `_touchlink._tcp` over Bonjour; the device connects over TLS with certificate pinning. The pairing code is asked for once, on the first connection.
+- Both links disable Nagle (`TCP_NODELAY`), so events go out one at a time.
+- Input is injected inside the Mac app's own process, so Accessibility permission goes to TouchLink and nothing else.
 
-项目里还保留了一个浏览器版（手机浏览器打开 `http://<Mac IP>:8765`，输入配对码即可）。它需要外置的 `native/` 输入助手，只作为备用方案。
+A browser version is still in the repo (`http://<mac-ip>:8765`, enter the pairing code). It needs the external helper in `native/` and is only a fallback.
 
-## 目录结构
+## Layout
 
 ```
 mobile/
-  App/            iOS 界面、连接管理、触控板与键盘
-  Shared/         手势与输入编码（可被测试直接编译）
-  Mac/            macOS 菜单栏 App、输入注入、LaunchAgent
-  UITests/        真机 UI 测试
-  project.yml     XcodeGen 工程描述
-server.py         HTTP / 网页版桥接
-native_bridge.py  USB(usbmuxd) 与 Bonjour 服务
-native/           外置输入助手（仅网页版使用）
-web/              网页版触控板
-tests/            Python + JavaScript 测试
+  App/            iOS UI, connection handling, trackpad and keyboard
+  Shared/         gestures and input encoding, compiled by the tests too
+  Mac/            macOS menu bar app, input injection, LaunchAgent
+  UITests/        on-device UI tests
+  project.yml     XcodeGen project description
+server.py         HTTP and browser bridge
+native_bridge.py  USB (usbmuxd) and Bonjour service
+native/           external input helper, browser version only
+web/              browser trackpad
+tests/            Python and JavaScript tests
 ```
 
-## 环境要求
+## Requirements
 
-- macOS 13 或更高，Xcode 15+
-- 工程用 XcodeGen 生成，仓库里也带了一份生成好的 `TouchLink.xcodeproj`，可以直接打开
-- `brew install xcodegen`
-- Python 3.9+（macOS 自带的 `/usr/bin/python3` 需要装过 Command Line Tools；也可以用 Homebrew 的 python3）
-- iOS 16+ 的 iPhone / iPad
+- macOS 13 or newer, Xcode 15+
+- XcodeGen (`brew install xcodegen`); a generated `TouchLink.xcodeproj` is checked in, so you can also just open it
+- Python 3.9+ — macOS's `/usr/bin/python3` works once Command Line Tools are installed, or use Homebrew's
+- iPhone or iPad on iOS 16+
 
-## 构建
+## Build
 
 ```sh
-# 生成 Xcode 工程
 cd mobile && xcodegen generate
 
-# Mac 端（产物在 build/Build/Products/Release/TouchLink.app）
-make mac TEAM=<你的 Team ID>
-
-# iPhone / iPad 端（签名后直接装到设备）
-make ios DEVICE=<设备 UDID> TEAM=<你的 Team ID>
-
-# 单元测试
+make mac TEAM=<your team id>      # → build/Build/Products/Release/TouchLink.app
+make ios DEVICE=<device udid> TEAM=<your team id>
 make test
 ```
 
-`TEAM` 就是 Xcode 账号里的 Team ID（Signing & Capabilities 里能看到）。免费 Apple ID 也能用，只是签名 7 天会过期，到期后重新运行一次 `make ios` 即可。
+`TEAM` is the Team ID from your Xcode account (Signing & Capabilities). A free Apple ID works; builds expire after 7 days, then run `make ios` again.
 
-第一次运行 Mac 端时，系统会要求授予「辅助功能」权限：**系统设置 → 隐私与安全性 → 辅助功能 → TouchLink**。没有这个权限 App 能连上设备，但无法注入鼠标键盘。
+On first launch macOS asks for Accessibility: **System Settings → Privacy & Security → Accessibility → TouchLink**. Without it the app connects but can't inject input.
 
-## 使用
+## Using it
 
-1. Mac 上双击 `TouchLink.app`，窗口里会显示一个 8 位配对码。之后再打开就只出现在菜单栏。
-2. iPhone / iPad 打开 TouchLink，同一 Wi-Fi 下会列出这台 Mac；插线的话直接自动配对。
-3. 首次纯 Wi-Fi 连接输入一次配对码。之后设备会记住这台 Mac。
-4. 手机上滑动是移动指针，轻点是左键；iPad 上点右上角的键盘图标开始打字。
+1. Open `TouchLink.app` on the Mac. The window shows an 8-digit pairing code; after that the app lives in the menu bar.
+2. Open TouchLink on the iPhone or iPad. On the same Wi-Fi the Mac appears in the list; with a cable it pairs by itself.
+3. Enter the code once for a pure Wi-Fi connection. The device remembers the Mac.
+4. Swipe to move the pointer, tap for left click. On iPad, tap the keyboard icon in the top right to type.
 
-想彻底停掉后台服务：菜单栏图标 → 「退出并停止后台服务」。想重新显示窗口：再点一次 App 图标即可。
+To stop the background service completely: menu bar icon → "Quit and stop the background service". Open the app again to bring the window back.
 
-## 已知限制
+## Known limits
 
-- **Mac 端必须运行**。macOS 不开放从网络直接注入输入事件的接口，任何「手机控制 Mac」的方案都需要一个本机进程加上辅助功能授权，TouchLink 只是把它做得尽量无感。
-- Mac 端目前调用系统的 Python 3 来跑桥接服务，所以**没装 Python 的 Mac 需要先装一个**（`brew install python@3.13` 或安装 Command Line Tools）。以后会把运行时打进 App。
-- 免费 Apple ID 签名的 iOS App 有效期 7 天；付费开发者账号有效期一年。
-- 系统级快捷键（切换 App、强制退出等）会被 iOS/macOS 自己拦掉，无法转发。
-- 目前是自用状态，没有上架 App Store。
+- **The Mac app has to run.** macOS has no way to inject input events from the network, so any phone-controls-Mac setup needs a local process with Accessibility permission. TouchLink just tries to stay out of the way.
+- The Mac side runs its bridge with the system Python 3, so a Mac without Python needs one installed (`brew install python@3.13` or Command Line Tools). Bundling the runtime into the app is the plan.
+- Free Apple ID builds last 7 days; a paid account lasts a year.
+- System shortcuts (switching apps, force quit) are swallowed by iOS and macOS and can't be forwarded.
+- Personal use only, not on the App Store.
 
-## 测试
+## Tests
 
 ```sh
-python3 -m unittest discover -s tests -v   # 27 个用例
-node --test tests/*.test.js                # 9 个用例
+python3 -m unittest discover -s tests -v   # 27 cases
+node --test tests/*.test.js                # 9 cases
 ```
 
-- Python 测试覆盖 HTTP 桥接、配对鉴权、TLS、事件校验和输入助手协议
-- `test_mobile_core.py` / `test_mobile_network.py` 会编译 Swift 输入核心和真实网络客户端，验证手势编码、USB 优先级和自动配对
-- `mobile_fixture.py` 是联调用的 Mac 替身，`TOUCHLINK_TEST_USB=real|late` 可以在真机上模拟 USB 切换
-- UITests 需要真机解锁并连上 Mac，主要验证「自动连接 → 出现触控板 → 弹出键盘 → 输入文字」
+- Python tests cover the HTTP bridge, pairing auth, TLS, event validation and the helper protocol.
+- `test_mobile_core.py` and `test_mobile_network.py` compile the Swift input core and a real network client to check gesture encoding, USB priority and automatic pairing.
+- `mobile_fixture.py` stands in for the Mac; `TOUCHLINK_TEST_USB=real|late` simulates cable changes on a device.
+- The UI tests need an unlocked device connected to a Mac and walk the path from automatic connection to trackpad, keyboard and typed text.
 
-## 安全与隐私
+## Security and privacy
 
-- 首次配对必须输入 Mac 上显示的配对码；配对后设备用 HMAC 证明身份，Wi-Fi 链路使用 TLS 并固定证书
-- 服务只监听局域网和本机地址，会校验请求来源
-- 没有账号、没有云端、没有统计上报，所有流量都在你的局域网内
-- USB 链路只对物理连接且已信任的 Mac 生效
+- First pairing needs the code shown on the Mac; afterwards the device proves itself with HMAC, and Wi-Fi runs over TLS with a pinned certificate.
+- The service only listens on loopback and the local network, and checks where requests come from.
+- No accounts, no cloud, no analytics. Traffic stays on your network.
+- The USB link only works for a physically connected Mac that has already been trusted.
 
 ## License
 
