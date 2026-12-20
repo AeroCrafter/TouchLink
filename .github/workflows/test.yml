@@ -1,0 +1,22 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the bridge, native helper and Swift gesture tracker
+        run: PYTHONPATH=tests python3 -m unittest -v test_bridge test_server test_native test_mobile_core
+      - name: Test browser gestures and keyboard input
+        run: node --test tests/*.test.js

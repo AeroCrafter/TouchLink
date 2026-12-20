@@ -54,6 +54,7 @@ final class GestureTracker {
     private var threeFingerDragging = false
     private var lastPinchDistance = 0.0
     private var pinchAccum = 0.0
+    private var didZoom = false
     private var fourFingerDX = 0.0
     private var fourFingerDY = 0.0
 
@@ -72,7 +73,7 @@ final class GestureTracker {
         points = []; maximum = 0; distance = 0; started = 0; dragging = false; anchor = (0, 0)
         lastMoveTime = 0; scrollVelocity = (0, 0)
         threeFingerDragging = false
-        lastPinchDistance = 0; pinchAccum = 0
+        lastPinchDistance = 0; pinchAccum = 0; didZoom = false
         fourFingerDX = 0; fourFingerDY = 0
     }
 
@@ -137,6 +138,7 @@ final class GestureTracker {
                 pinchAccum += distanceChange
                 if abs(pinchAccum) >= 26 {
                     let zoomIn = pinchAccum > 0
+                    didZoom = true
                     emit(InputEvent(type: "key", code: zoomIn ? "Equal" : "Minus", modifiers: ["meta"]))
                     pinchAccum = 0
                 }
@@ -188,7 +190,7 @@ final class GestureTracker {
         } else if dragging { emit(InputEvent(type: "drag_end")) }
         else if distance < 8 && time - started < 0.4 {
             if maximum == 1 { emit(InputEvent(type: "click", button: "left")) }
-            if maximum == 2 { emit(InputEvent(type: "click", button: "right")) }
+            if maximum == 2 && !didZoom { emit(InputEvent(type: "click", button: "right")) }
         }
         reset()
     }

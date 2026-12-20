@@ -104,7 +104,8 @@ node --test tests/*.test.js                # 9 cases
 
 - Python tests cover the HTTP bridge, pairing auth, TLS, event validation and the helper protocol.
 - `test_mobile_core.py` and `test_mobile_network.py` compile the Swift input core and a real network client to check gesture encoding, USB priority and automatic pairing.
-- `mobile_fixture.py` stands in for the Mac; `TOUCHLINK_TEST_USB=real|late` simulates cable changes on a device.
+- CI runs the Swift gesture tracker, native helper, bridge, server and browser tests. To include Bonjour discovery and the switch from Wi-Fi to simulated USB, run `make test` on a Mac. The fixture records input events in a temporary directory.
+- For a physical device, set `TOUCHLINK_TEST_USB=real` or `TOUCHLINK_TEST_USB=late` when running `tests/mobile_fixture.py`. The latter waits for pairing before starting USB discovery.
 - The UI tests need an unlocked device connected to a Mac and walk the path from automatic connection to trackpad, keyboard and typed text.
 
 ## Security and privacy

@@ -51,7 +51,20 @@ import Foundation
         let g5 = GestureTracker { pinch.append($0) }
         g5.start([InputPoint(id: 1, x: 0, y: 0), InputPoint(id: 2, x: 10, y: 0)], at: 30)
         g5.move([InputPoint(id: 1, x: 0, y: 0), InputPoint(id: 2, x: 60, y: 0)], at: 30.02)
-        g5.cancel()
+        g5.end([one], at: 30.08)
+        g5.end([], at: 30.1)
+
+        // An inward pinch can finish before the 400 ms tap deadline too.
+        let wide = [one, InputPoint(id: 2, x: 60, y: 0)]
+        let narrow = [one, InputPoint(id: 2, x: 10, y: 0)]
+        g5.start(wide, at: 31)
+        g5.move(narrow, at: 31.05)
+        g5.end([], at: 31.1)
+
+        // Small finger jitter is still a tap, even on the same tracker.
+        g5.start(narrow, at: 32)
+        g5.move([one, InputPoint(id: 2, x: 14, y: 0)], at: 32.05)
+        g5.end([], at: 32.1)
 
         let output = TestOutput(events: events, three: three, four: four, pinch: pinch,
             usb: TransportChoice.select(wifi: true, usb: true).rawValue,
@@ -87,6 +100,8 @@ class MobileCoreTest(unittest.TestCase):
         ])
         self.assertEqual(result['pinch'], [
             {'type': 'key', 'code': 'Equal', 'modifiers': ['meta']},
+            {'type': 'key', 'code': 'Minus', 'modifiers': ['meta']},
+            {'type': 'click', 'button': 'right'},
         ])
         self.assertEqual(result['usb'], 'usb')
         self.assertEqual(result['wifi'], 'wifi')
