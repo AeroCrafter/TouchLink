@@ -123,6 +123,14 @@ node --test tests/*.test.js
 - No accounts, no cloud, no analytics. Traffic stays on your network.
 - The USB link only works for a physically connected Mac that has already been trusted.
 
+## Setup skill
+
+The optional [TouchLink setup skill](skills/touchlink-setup/SKILL.md) helps coding agents diagnose build and pairing issues. You can also run its read-only Mac check directly from the checkout, without an agent or an API key.
+
+```sh
+python3 skills/touchlink-setup/scripts/check.py
+```
+
 ## Contributing
 
 Device reports are especially useful. Include your OS versions, USB or Wi-Fi, the exact gesture and what happened. Remove codes, tokens and device identifiers. For browser gesture changes, run `cp web/gesture.js docs/gesture.js` and `node --test tests/*.test.js`. A test keeps the website and browser client in sync.

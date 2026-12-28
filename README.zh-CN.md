@@ -6,6 +6,10 @@
 
 网页体验只控制演示区的圆点，不需要配对，也不会向 Mac 发送输入。完整功能需要在自己的设备上构建并安装。当前发布页提供源码，没有可直接安装的 iOS 包。
 
+## 安装环境自查
+
+在仓库根目录运行 `python3 skills/touchlink-setup/scripts/check.py`，或让支持技能的助手使用 [touchlink-setup](skills/touchlink-setup/SKILL.md)。检查不读取配对码或设备列表。
+
 ## 第一次使用
 
 1. 在 Mac 上安装 Xcode 和 Python 3，打开仓库里的 `mobile/TouchLink.xcodeproj`。所需系统为 macOS 13 及以上、iOS 或 iPadOS 16 及以上。
