@@ -6,6 +6,8 @@
     y: points.reduce((total, point) => total + point.y, 0) / points.length,
   });
 
+  const separation = ([a, b]) => Math.hypot(a.x - b.x, a.y - b.y);
+
   class GestureEngine {
     constructor(emit) {
       this.emit = emit;
@@ -18,6 +20,8 @@
       this.started = 0;
       this.dragging = false;
       this.anchor = null;
+      this.initialSpan = null;
+      this.pinched = false;
     }
     start(points, time) {
       if (!this.points.length) {
@@ -29,11 +33,15 @@
         this.dragging = false;
       }
       this.points = points;
+      if (points.length === 2 && this.initialSpan === null) this.initialSpan = separation(points);
       this.maxFingers = Math.max(this.maxFingers, points.length);
       this.anchor = center(points);
     }
     move(points) {
       if (!this.points.length || !points.length) return;
+      // A symmetric pinch can leave the centroid perfectly still.
+      if (points.length === 2 && this.initialSpan !== null &&
+          Math.abs(separation(points) - this.initialSpan) >= 8) this.pinched = true;
       const next = center(points);
       if (points.length !== this.points.length) {
         this.points = points;
@@ -67,7 +75,7 @@
       }
       if (this.dragging) {
         this.emit({type: 'drag_end'});
-      } else if (this.distance < 8 && time - this.started < 400) {
+      } else if (!this.pinched && this.distance < 8 && time - this.started < 400) {
         if (this.maxFingers === 1) this.emit({type: 'click', button: 'left'});
         if (this.maxFingers === 2) this.emit({type: 'click', button: 'right'});
       }

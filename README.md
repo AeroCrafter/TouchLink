@@ -1,16 +1,23 @@
 # TouchLink
 
-Your iPhone as a Mac trackpad, your iPad as a Mac keyboard.
+Use your **iPhone as a Mac trackpad** and type from your iPad. Connect over USB at your desk, then unplug and keep going on Wi-Fi.
 
-Open the app and it connects: USB while the cable is in, Wi-Fi when it's pulled. The Mac side is a small background app — install once, start at login, no window and no Dock icon.
+[Try the gestures in your browser](https://aerocrafter.github.io/TouchLink/) · [中文安装指南](README.zh-CN.md) · [Report a problem](https://github.com/AeroCrafter/TouchLink/issues)
+
+## Start here
+
+- **Try it now.** Swipe on the black pad in the [live demo](https://aerocrafter.github.io/TouchLink/). The cursor moves inside the page. Tap to change the background. No pairing required.
+- **Control your own Mac.** The release contains source code. Open `mobile/TouchLink.xcodeproj` in Xcode, select your signing team for both app targets, run TouchLinkMac on My Mac and TouchLink on your connected iPhone or iPad. See [first pairing](#using-it).
+- **Build from the terminal.** Follow the [build steps](#build) from the repository root.
+
+<details>
+<summary>See the iPhone trackpad and iPad keyboard</summary>
 
 | iPhone | iPad |
 | --- | --- |
 | ![iPhone trackpad](docs/iphone-trackpad.png) | ![iPad keyboard](docs/ipad-keyboard.png) |
 
-Devices connect straight to the background service, no window to open first:
-
-![Automatic connection](docs/auto-connect.png)
+</details>
 
 ## What it does
 
@@ -67,10 +74,11 @@ tests/            Python and JavaScript tests
 ## Build
 
 ```sh
-cd mobile && xcodegen generate
+# From the repository root. The Makefile runs XcodeGen.
+# Set TEAM and DEVICE to your own signing team and connected device IDs.
 
-make mac TEAM=<your team id>      # → build/Build/Products/Release/TouchLink.app
-make ios DEVICE=<device udid> TEAM=<your team id>
+make mac TEAM="$TEAM"      # → build/Build/Products/Release/TouchLink.app
+make ios DEVICE="$DEVICE" TEAM="$TEAM"
 make test
 ```
 
@@ -93,13 +101,13 @@ To stop the background service completely: menu bar icon → "Quit and stop the 
 - The Mac side runs its bridge with the system Python 3, so a Mac without Python needs one installed (`brew install python@3.13` or Command Line Tools). Bundling the runtime into the app is the plan.
 - Free Apple ID builds last 7 days; a paid account lasts a year.
 - System shortcuts (switching apps, force quit) are swallowed by iOS and macOS and can't be forwarded.
-- Personal use only, not on the App Store.
+- The iOS client requires a local build. TouchLink is not listed in the App Store.
 
 ## Tests
 
 ```sh
-python3 -m unittest discover -s tests -v   # 27 cases
-node --test tests/*.test.js                # 9 cases
+python3 -m unittest discover -s tests -v
+node --test tests/*.test.js
 ```
 
 - Python tests cover the HTTP bridge, pairing auth, TLS, event validation and the helper protocol.
@@ -114,6 +122,10 @@ node --test tests/*.test.js                # 9 cases
 - The service only listens on loopback and the local network, and checks where requests come from.
 - No accounts, no cloud, no analytics. Traffic stays on your network.
 - The USB link only works for a physically connected Mac that has already been trusted.
+
+## Contributing
+
+Device reports are especially useful. Include your OS versions, USB or Wi-Fi, the exact gesture and what happened. Remove codes, tokens and device identifiers. For browser gesture changes, run `cp web/gesture.js docs/gesture.js` and `node --test tests/*.test.js`. A test keeps the website and browser client in sync.
 
 ## License
 

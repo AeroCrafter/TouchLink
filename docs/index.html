@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Use your iPhone as a Mac trackpad and your iPad as a keyboard. Try the gesture engine right here.">
+<title>TouchLink · A trackpad in your pocket</title>
+<link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:0 5vw;background:#f7f7f5;color:#171819;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;letter-spacing:-.02em}
+nav,footer,.brand,.row,.bar{display:flex;align-items:center;gap:18px}nav,footer,.bar{justify-content:space-between}nav{height:91px}.brand{font-size:21px;font-weight:650;letter-spacing:-.8px;gap:10px}.brand img{border-radius:11px}
+main{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6vw;padding:6vh 0 9vh;min-height:71vh}
+h1{font-size:clamp(43px,5.5vw,80px);line-height:1.01;letter-spacing:-.064em;margin:20px 0 24px;font-weight:620;text-wrap:balance}
+p{font-size:19px;line-height:1.6;color:#585959;max-width:420px;margin-bottom:30px;text-wrap:pretty}
+a,button{color:inherit;font:inherit;text-decoration:none;cursor:pointer}button{padding:0;border:none;background:none}a:hover,button:hover{text-decoration:underline}
+.button{background:#19191a;color:white;padding:13px 23px;border-radius:40px;font-weight:550}
+small,footer,nav a,button{font-size:14px;color:#666}article small{display:block;margin-top:21px}
+#desk{position:relative;height:175px;border-radius:25px;background:#dfebdf;overflow:hidden;color:#31553d;display:grid;place-items:center;transition:background .25s,color .25s}
+#desk.on{background:#254333;color:#e6ffe8}#desk b{font-size:24px;letter-spacing:-.05em;font-weight:540}
+#cursor{position:absolute;left:66%;top:60%;width:22px;height:22px;background:#17291e;border:3px solid white;box-shadow:0 1px 5px #0004;border-radius:50%;pointer-events:none;transition:transform .15s}
+#pad{background:#080909;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;display:grid;place-items:center;color:white;border-radius:30px;height:265px;box-shadow:inset 0 0 0 1px #ffffff30,0 16px 32px #18181820,inset 0 2px 4px #ffffff35;margin-top:10px}
+#pad:active{cursor:grabbing}#pad:active span{opacity:.15}#pad span{color:#bcbec0;transition:opacity .16s}
+#finger{position:absolute;height:30px;width:30px;border-radius:50%;background:#ceffd5aa;box-shadow:0 0 42px #92ffcbbb;transform:translate(-50%,-50%)}
+.bar{font-size:13px;color:#6c706d;margin:0 5px 8px}.row{flex-wrap:wrap}
+footer{border-top:1px solid #dedede;padding:23px 0 32px;flex-wrap:wrap}
+:lang(zh) h1{line-height:1.17;letter-spacing:-.05em}
+@media(max-width:780px){nav{height:65px}main{display:block;padding:10px 0 32px}h1{margin:12px 0;font-size:44px}p{margin:10px 0 19px;font-size:16px}section{margin-top:30px}#desk{height:117px}#pad{height:181px}.brand{font-size:19px}.row{gap:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<nav><div class="brand"><img src="icon.png" width="38" height="38" alt="">TouchLink</div><div class="row"><button id="language">中文</button><a href="https://github.com/AeroCrafter/TouchLink">GitHub ↗</a></div></nav>
+<main>
+ <article><h1 data-cn="把 iPhone 变成 Mac 触控板">A trackpad in your pocket.</h1>
+ <p data-cn="手指在 iPhone 上滑，光标在 Mac 上动。拿起 iPad 也能打字。插线走 USB，拔线切到 Wi-Fi。">Move your Mac’s pointer from your iPhone. Type from your iPad. Connect over USB or switch to Wi-Fi when you unplug.</p>
+ <div class="row"><a class="button" id="guide" data-cn="安装指南" href="https://github.com/AeroCrafter/TouchLink#start-here">Get started</a><a href="https://github.com/AeroCrafter/TouchLink" data-cn="查看源码 ↗">View source ↗</a></div>
+ <small data-cn="免费开源 · 原生应用需用 Xcode 构建">Free and open source · Native apps require Xcode</small></article>
+ <section><div class="bar"><span data-cn="手势体验">Try the gestures</span><span data-cn="仅控制此页面">On this page only</span></div>
+ <div id="desk"><b id="result" aria-live="polite"></b><i id="cursor"></i></div>
+ <div id="pad" role="button" tabindex="0"><span data-cn="滑动 · 轻点 · 双指滚动">Swipe · Tap · Two-finger scroll</span><i id="finger" hidden></i></div>
+ </section>
+</main>
+<footer><span>TouchLink · MIT</span><div class="row"><a href="iphone-trackpad.png">iPhone</a><a href="ipad-keyboard.png">iPad</a><a href="https://github.com/AeroCrafter/TouchLink/issues/new" data-cn="反馈问题 ↗">Feedback ↗</a></div></footer>
+<script src="gesture.js"></script>
+<script>
+const $=id=>document.getElementById(id),pad=$('pad'),desk=$('desk'),finger=$('finger'),cursor=$('cursor');
+let zh=navigator.language.startsWith('zh'),x=.66,y=.6,timer;
+const labels=document.querySelectorAll('[data-cn]');
+labels.forEach(n=>n.dataset.en=n.textContent);
+function language(){
+ document.documentElement.lang=zh?'zh':'en';
+ labels.forEach(n=>n.textContent=zh?n.dataset.cn:n.dataset.en);
+ $('language').textContent=zh?'English':'中文';
+ $('guide').href='https://github.com/AeroCrafter/TouchLink/'+(zh?'blob/main/README.zh-CN.md':'#start-here');
+ $('result').textContent=zh?'试试下方触控板':'Try the pad below';
+}
+$('language').onclick=()=>{zh=!zh;language()};language();
+const text={move:['Pointer','移动'],scroll:['Scroll','滚动'],left:['Click','单击'],right:['Right click','右键'],drag_start:['Drag','拖动'],drag_end:['Released','松开']};
+const engine=new GestureEngine(e=>{
+ if(e.type==='move'||e.type==='scroll'){
+  x=Math.min(.965,Math.max(.035,x+e.x/pad.clientWidth*1.6));y=Math.min(.92,Math.max(.08,y+e.y/pad.clientHeight*1.5));
+  cursor.style.left='calc('+x*100+'% - 11px)';cursor.style.top='calc('+y*100+'% - 11px)';
+ }
+ if(e.type==='click')desk.classList.toggle('on');
+ $('result').textContent=text[e.button||e.type][+zh];
+});
+const points=new Map(),list=()=>[...points.values()];
+function update(e){
+ const b=pad.getBoundingClientRect(),p={id:e.pointerId,x:e.clientX-b.left,y:e.clientY-b.top};
+ points.set(p.id,p);finger.hidden=false;finger.style.left=p.x+'px';finger.style.top=p.y+'px';
+}
+pad.onpointerdown=e=>{if(e.button!==0)return;pad.setPointerCapture(e.pointerId);update(e);engine.start(list(),performance.now());clearTimeout(timer);timer=setTimeout(()=>engine.hold(performance.now()),420)};
+pad.onpointermove=e=>{if(points.has(e.pointerId)){update(e);engine.move(list())}};
+pad.onpointerup=e=>{if(points.delete(e.pointerId)){clearTimeout(timer);engine.end(list(),performance.now());finger.hidden=!points.size}};
+function cancel(){clearTimeout(timer);engine.cancel();points.clear();finger.hidden=true}
+pad.onlostpointercapture=e=>{if(points.has(e.pointerId))cancel()};pad.onpointercancel=window.onblur=cancel;
+pad.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat){desk.classList.toggle('on');$('result').textContent=text.left[+zh]}}};
+</script></html>

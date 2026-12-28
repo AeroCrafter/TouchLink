@@ -51,3 +51,29 @@ test('long press starts dragging and cancellation releases the button', {skip: !
     {type: 'drag_end'},
   ]);
 });
+
+test('a pinch with stationary midpoint must not right-click', () => {
+  const events = [];
+  const gesture = new GestureEngine(event => events.push(event));
+  gesture.start([p(1, 10, 0), p(2, 50, 0)], 0);
+  gesture.move([p(1, -8, 0), p(2, 68, 0)]);
+  gesture.end([], 140);
+  assert.deepEqual(events, []);
+  gesture.start([p(1, 10, 0), p(2, 50, 0)], 200);
+  gesture.move([p(2, 51, 0), p(1, 11, 0)]);
+  gesture.end([], 300);
+  assert.deepEqual(events.at(-1), {type: 'click', button: 'right'});
+});
+
+test('a narrow two-finger tap ignores small opposing jitter', () => {
+  const events = [];
+  const gesture = new GestureEngine(e => events.push(e));
+  gesture.start([p(1, 10, 0), p(2, 50, 0)], 0);
+  gesture.move([p(1, 11, 0), p(2, 49, 0)]);
+  gesture.end([], 120);
+  assert.deepEqual(events, [{type:'click',button:'right'}]);
+});
+
+test('the live preview uses the same engine as the browser client', () => {
+  assert.equal(fs.readFileSync(path.join(__dirname,'../docs/gesture.js'),'utf8'),fs.readFileSync(file,'utf8'));
+});
